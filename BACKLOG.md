@@ -384,3 +384,27 @@ Rien ici n'est abandonné : c'est ce qu'on reprend quand la base est propre.
   boosté) ; l'hebdo doit le reprendre quand il parle d'Instagram (David,
   2026-11-06, `.scratch/instagram/spec.md` § Vocabulaire). Refaire l'onglet
   est un chantier à part.
+
+## Google Ads — reporté par la revue de code de la construction (2026-11-30, `.scratch/google-ads/`)
+
+- **Valeur NULL sur une seule ligne → « — » sur toute la sélection.** Une
+  seule ligne d'insights sans `conversions_value` récoltée efface la valeur
+  et le ROAS de toute la période choisie (`contenuPage`,
+  `saas/web/lib/google/lecture.ts`). C'est la règle « jamais une somme
+  partielle », mais son effet réel dépend de la fréquence de ces lignes : à
+  confirmer au premier passage du worker (ticket 11), avant d'y toucher.
+- **La date du journal des changements est invisible pour un membre invité.**
+  La RLS de `couverture_recolte` ne la lui ouvre pas, donc il ne voit pas
+  depuis quand le journal Google est lu. Décision de David : l'ouvrir en
+  lecture aux invités, ou laisser comme c'est.
+- **`|| 0` sur des colonnes NOT NULL DEFAULT 0** (`saas/web/lib/google/donnees.ts`,
+  `saas/data/fetch_data/sources/google/ads/fetchers/campaigns.py`). Sans
+  effet aujourd'hui (la colonne ne peut pas être NULL), mais le geste se lit
+  comme « une absence vaut zéro » (`CLAUDE.md` §7). Héritage documenté ; à
+  retirer quand on repasse sur ces lectures.
+- **Refactors sans changement de comportement, laissés hors revue.** Les
+  étapes de `recolter` (`saas/data/fetch_data/sources/google/ads/sync.py`)
+  écrites une à une au lieu d'une table d'étapes ; `lib/google/lecture.ts` à
+  scinder (il porte vues, période, totaux et règle de valeur) ; le Data
+  Clump `{ debut, fin, aujourdhui, campagne }` qui voyage de module en module
+  et mériterait un type « sélection ».
