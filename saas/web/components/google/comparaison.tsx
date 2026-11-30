@@ -18,7 +18,7 @@ import {
   type Niveau,
 } from "@/lib/google/comparaison";
 import { DEVISE, METRIQUES, TIRET, dateBulle, formaterValeur, nombre, type CleMetrique } from "@/lib/google/lecture";
-import { lienGoogle, type Params } from "@/lib/google/liens";
+import { lienGoogle, SANS_PANNEAU, type Params } from "@/lib/google/liens";
 
 // ── MODULE 4 · LA COMPARAISON ────────────────────────────────────────────────
 //
@@ -39,9 +39,10 @@ import { lienGoogle, type Params } from "@/lib/google/liens";
 // désignent rien dans l'autre (user story 44). On coche autant de lignes qu'on
 // veut (David, 2026-11-12 : « pas que ce soit maximum 5 »).
 //
-// Pas d'« Aperçu » sur une annonce : il arrive avec le ticket 08 (Lire une
-// annonce), qui récolte son contenu. Avant lui il n'y aurait rien à ouvrir, et
-// une cible inerte promettrait ce que la page ne fait pas.
+// « Lire » sur chaque annonce (user story 45), distinct de la case : ouvre le
+// Panneau latéral sur son contenu (`components/google/lecture-annonce.tsx`).
+// Ni un groupe d'annonces ni un Groupe d'éléments n'a de « Lire » : ils
+// n'ouvrent rien (carte, issue 12).
 
 export function Comparaison({
   comparaison: c,
@@ -264,8 +265,7 @@ function Liste({ c, params }: { c: DonneesComparaison; params: Params }) {
     const largeur = e.valeurs[0] === null || max === 0 ? 0 : (e.valeurs[0] / max) * 100;
     const niveauLu = NIVEAU_LU[e.niveau];
     const etiquette = `${coche ? "Décocher" : "Cocher"} ${e.nom || "sans nom"}${e.sous ? `, ${e.sous}` : ""}${e.type ? `, ${e.type.libelle}` : ""}`;
-    return (
-      <div key={e.cle} className="min-w-0">
+    const cocher = (
         <Link
           href={lienGoogle(params, { comparer: placesVersUrl(basculerCoche(c.places, e.cle)) })}
           scroll={false}
@@ -318,6 +318,26 @@ function Liste({ c, params }: { c: DonneesComparaison; params: Params }) {
             </span>
           </span>
         </Link>
+    );
+    if (e.niveau !== "annonce") return <div key={e.cle} className="min-w-0">{cocher}</div>;
+    return (
+      <div key={e.cle} className="flex min-w-0 items-start gap-1">
+        <div className="min-w-0 flex-1">{cocher}</div>
+        {/* Une annonce sans ID ne s'ouvre pas : le panneau s'ouvre par l'ID,
+            jamais par le nom. La place reste, pour l'alignement. Ouvrir
+            l'annonce retire le jour (`SANS_PANNEAU`) : un seul panneau. */}
+        {e.annonceId ? (
+          <Link
+            href={lienGoogle(params, { ...SANS_PANNEAU, annonce: e.annonceId })}
+            scroll={false}
+            aria-label={`Lire l'annonce ${e.nom || "sans nom"}`}
+            className="mt-2 flex h-8 w-[56px] shrink-0 items-center justify-center rounded-lg border border-[#dfe3fb] text-[12.5px] font-medium text-brand transition-colors hover:bg-[#eef2ff] motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            Lire
+          </Link>
+        ) : (
+          <span className="w-[56px] shrink-0" title="Annonce sans identifiant Google : son contenu ne se retrouve pas" />
+        )}
       </div>
     );
   };

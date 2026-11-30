@@ -247,6 +247,22 @@ def fetch_google_search_terms_latest_date(supabase: Client, user_id: str) -> str
     return res.data[0]["date_start"] if res.data else None
 
 
+
+def fetch_google_ad_contents_latest_date(supabase: Client, user_id: str) -> str | None:
+    """Le point de reprise de `google_ads_ad_contents` : le jour de sa dernière
+    lecture (`recolte_le`). Une ligne par annonce, sans date de données — c'est
+    le seul repère qu'elle porte, déduit des lignes réellement écrites comme
+    les autres (`depart_recolte`)."""
+    res = (
+        supabase.table("google_ads_ad_contents")
+        .select("recolte_le")
+        .eq("user_id", user_id)
+        .order("recolte_le", desc=True)
+        .limit(1)
+        .execute()
+    )
+    return str(res.data[0]["recolte_le"])[:10] if res.data else None
+
 def fetch_google_budget_global(supabase: Client, user_id: str) -> float:
     try:
         res = supabase.table("profiles").select("google_budget_global").eq("id", user_id).execute()
