@@ -18,6 +18,7 @@
 // Sans directive, comme `lecture.ts` (`CLAUDE.md` §8).
 
 import { adresseSure } from "../meta/annonce";
+import { jourCompte } from "./lecture";
 import type { LigneAnnonceGoogle } from "./tableau";
 
 /** Un élément tel que la récolte l'écrit dans `elements` (jsonb). */
@@ -194,7 +195,7 @@ export function annonceOuverteDe(
   if (!id) return null;
   let recente: LigneAnnonceGoogle | null = null;
   for (const l of lignes) {
-    if (l.annonceId !== id || l.date < selection.debut || l.date > selection.fin || l.date >= selection.aujourdhui) continue;
+    if (l.annonceId !== id || !jourCompte(l.date, selection, selection.aujourdhui)) continue;
     if (selection.campagne && l.campagneId !== selection.campagne) continue;
     if (!recente || l.date > recente.date) recente = l;
   }

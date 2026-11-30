@@ -38,6 +38,7 @@ import {
   campagnesDe,
   cleCampagne,
   decaler,
+  jourCompte,
   lectureValeur,
   METRIQUES,
   periodeDe,
@@ -291,7 +292,7 @@ export function comparaisonDe(s: SourcesComparaison, c: CommandesComparaison, ct
   const vue = vueDe(c.vue);
   const p = periodeDe(c, ctx);
   // Le même tri que `contenuPage` : la période seule, jamais le jour en cours.
-  const dans = (l: { date: string }) => l.date >= p.debut && l.date <= p.fin && l.date < ctx.aujourdhui;
+  const dans = (l: { date: string }) => jourCompte(l.date, p, ctx.aujourdhui);
   // La campagne choisie au Bandeau resserre toute la page (user story 9).
   const choisie = (campagneId: string | null) => !c.campagne || campagneId === c.campagne;
 

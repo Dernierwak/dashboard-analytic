@@ -195,3 +195,12 @@ test("des termes au-delà du total d'un cluster : pas de part masquée négative
 test("le mode se change par un lien qui ne touche que gm et gt", () => {
   assert.equal(lienGoogle({ vue: "trafic", gc: "222", gt: "cout" }, { gm: "clusters", gt: null }), "/google?vue=trafic&gc=222&gm=clusters");
 });
+
+// Revue, point 3 : en mode Clusters, le tri Coût est indisponible comme la
+// taille Coût — Google ne donne pas le coût d'un cluster (récit 72).
+test("en mode Clusters, gr=cout retombe sur les clics ; gr=conversions classe, spéciales en dernier", () => {
+  assert.equal(lu({ gc: "222", gr: "cout" }).tri, "clics");
+  const g = lu({ gc: "222", gr: "conversions" });
+  assert.equal(g.tri, "conversions");
+  assert.deepEqual(g.classement.map((i) => g.grappes[i].libelle), ["location vélo", "vélo gratuit", "2 petits clusters", "Sans cluster"]);
+});
