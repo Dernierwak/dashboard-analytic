@@ -3,6 +3,7 @@ import { getCompteActif } from "@/lib/account";
 import { fetchCanauxMuets, type CanalMuetLive } from "@/lib/canaux-muets";
 import { jourDeTravailDuCompte } from "@/lib/jour-compte";
 import { dernierJourDeTravail, enFrancais, horodatage } from "@/lib/jour-de-travail";
+import { annonceDe, annonceOuverteDe, type AnnonceOuverte, type ContenuAnnonceGoogle, type LigneContenuGoogle } from "@/lib/google/annonce";
 import { changementDe, type ChangementGoogle, type LigneChangementGoogle } from "@/lib/google/changements";
 import { comparaisonDe, type CommandesComparaison, type Comparaison } from "@/lib/google/comparaison";
 import { contenuPage, decaler, lireToutesLesPages, periodeDe, type ContenuPage, type LigneGoogle } from "@/lib/google/lecture";
@@ -37,7 +38,40 @@ export type DonneesGoogle = ContenuPage & {
   debutJournal: string | null;
   /** Le module Groupes de termes (`lib/google/termes.ts`). */
   groupes: GroupesDeTermes;
+  /** L'annonce ouverte par « Lire » (`annonce` dans l'URL), si elle a des
+   *  chiffres dans la sélection ; `null` sinon — rien ne s'ouvre. */
+  annonce: AnnonceLue | null;
 };
+
+export type AnnonceLue = {
+  ouverte: AnnonceOuverte;
+  /** `absente` = la récolte n'a pas (encore) lu cette annonce ; `illisible` =
+   *  la lecture a échoué (section 3octies pas jouée, par exemple). Le panneau
+   *  dit lequel, au lieu d'une annonce vide qu'on lirait « elle n'a rien ». */
+  contenu: ContenuAnnonceGoogle | "absente" | "illisible";
+  /** Quand la récolte l'a lue (`recolte_le`) : le contenu est celui de ce
+   *  jour-là, pas forcément celui que Google diffuse maintenant. */
+  lueLe: string | null;
+};
+
+/**
+ * Le contenu d'une annonce, lu seulement quand le panneau s'ouvre : une ligne,
+ * rien à paginer. Ses éléments tiennent dans la même ligne (jsonb) et sont
+ * plafonnés par Google à quelques dizaines (15 images Display, 5 titres…,
+ * ResponsiveDisplayAdInfo v26).
+ */
+async function lireAnnonce(supabase: ReturnType<typeof createClient>, uid: string, ouverte: AnnonceOuverte): Promise<AnnonceLue> {
+  const { data, error } = await supabase
+    .from("google_ads_ad_contents")
+    .select("ad_type, montage, final_urls, path1, path2, business_name, call_to_action_text, elements, recolte_le")
+    .eq("user_id", uid)
+    .eq("ad_id", ouverte.id)
+    .maybeSingle();
+  if (error) return { ouverte, contenu: "illisible", lueLe: null };
+  if (!data) return { ouverte, contenu: "absente", lueLe: null };
+  const ligne = data as LigneContenuGoogle & { recolte_le: string | null };
+  return { ouverte, contenu: annonceDe(ligne), lueLe: ligne.recolte_le };
+}
 
 // `ctr` et `avg_cpc_micros` ne sont PAS lus : les taux se recalculent total ÷
 // total (`lecture.ts`), un taux récolté par ligne ne s'additionne pas.
@@ -432,8 +466,13 @@ async function lireRepartition(
 }
 
 /** `g` : les commandes du module Groupes de termes (`gm`, `gc`, `gt`) ; la
- *  campagne du Bandeau, qui préremplit `gc`, vient de `c`. */
-export async function getDonneesGoogle(c: CommandesComparaison, g: Omit<CommandesGroupes, "campagne"> = {}): Promise<DonneesGoogle> {
+ *  campagne du Bandeau, qui préremplit `gc`, vient de `c`. `annonce` : l'ID
+ *  demandé par « Lire », absent quand un jour est ouvert (un seul panneau). */
+export async function getDonneesGoogle(
+  c: CommandesComparaison,
+  g: Omit<CommandesGroupes, "campagne"> = {},
+  o: { annonce?: string } = {}
+): Promise<DonneesGoogle> {
   const supabase = createClient();
   const compte = await getCompteActif();
   const uid = compte.uid;
@@ -489,6 +528,13 @@ export async function getDonneesGoogle(c: CommandesComparaison, g: Omit<Commande
   const lignes = brutes.map(versLigne);
   const annonces = brutesAnnonces.map(versLigneAnnonce);
   const contenu = contenuPage(lignes, c, ctx, repartition);
+  const ouverte = annonceOuverteDe(o.annonce, annonces, {
+    debut: contenu.periode.debut,
+    fin: contenu.periode.fin,
+    aujourdhui: ctx.aujourdhui,
+    campagne: c.campagne ?? null,
+  });
+  const annonce = ouverte && (await lireAnnonce(supabase, uid, ouverte));
   return {
     ...contenu,
     tableau: tableauDe(lignes, annonces, c, ctx, repartition, groupesElements),
@@ -501,5 +547,6 @@ export async function getDonneesGoogle(c: CommandesComparaison, g: Omit<Commande
       { ...termes, clusters, insights: lignes, campagnes: contenu.campagnes, periode: contenu.periode, aujourdhui: ctx.aujourdhui },
       { ...g, campagne: c.campagne }
     ),
+    annonce,
   };
 }
