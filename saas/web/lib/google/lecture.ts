@@ -129,6 +129,13 @@ export type Periode = {
   arreteeAuDernierJourLu: boolean;
 };
 
+/** Le seul tri de date de la page : un jour compte s'il tombe dans les bornes
+ *  et n'est pas le jour en cours — la journée du fetch est incomplète
+ *  (`CLAUDE.md` §7). Recopié dans chaque module, il finissait par diverger. */
+export function jourCompte(date: string, bornes: { debut: string; fin: string }, aujourdhui: string): boolean {
+  return date >= bornes.debut && date <= bornes.fin && date < aujourdhui;
+}
+
 /**
  * La période lue et celle d'avant, de même durée. Par défaut, la SEMAINE
  * MESURÉE — les sept jours pleins avant le dernier Jour de travail, la Fenêtre
@@ -345,7 +352,7 @@ const mul = (v: number | null, k: number) => (v === null ? null : v * k);
 
 /** Spec, user story 19 : ces totaux additionnent des types de campagnes qui
  *  ne diffusent pas de la même façon — le dire, sans les effacer. */
-const MELANGE_TYPES = "Ce total additionne tous tes types de campagnes (Search, Performance Max, Display…), comme la Vue d'ensemble de Google Ads.";
+const MELANGE_TYPES = "Ce total additionne tous tes types de campagnes (Search, Performance Max, Display…), comme le total du compte dans Google Ads.";
 
 export const METRIQUES: Record<CleMetrique, DefMetrique> = {
   impressions: {
@@ -609,7 +616,7 @@ export function lectureValeur(m: CleMetrique, t: Totaux | null, verdict: Verdict
 export function contenuPage(lignesBrutes: LigneGoogle[], c: Commandes, ctx: Contexte, repartition?: Repartition): ContenuPage {
   const vue = vueDe(c.vue);
   const periode = periodeDe(c, ctx);
-  const dans = (l: LigneGoogle, de: string, a: string) => l.date >= de && l.date <= a && l.date < ctx.aujourdhui;
+  const dans = (l: LigneGoogle, de: string, a: string) => jourCompte(l.date, { debut: de, fin: a }, ctx.aujourdhui);
 
   const lues = lignesBrutes.filter((l) => dans(l, periode.debut, periode.fin) || dans(l, periode.avantDebut, periode.avantFin));
   const campagnes = campagnesDe(lues, periode);
@@ -626,7 +633,7 @@ export function contenuPage(lignesBrutes: LigneGoogle[], c: Commandes, ctx: Cont
   // qu'une campagne à vraie valeur ne soit pas effacée par le reste du compte
   // (spec, user story 24). Chaque période a la sienne.
   const dansSelection = (de: string, a: string) => (r: ConversionsParAction) =>
-    r.date >= de && r.date <= a && r.date < ctx.aujourdhui && (!c.campagne || r.campagneId === c.campagne);
+    jourCompte(r.date, { debut: de, fin: a }, ctx.aujourdhui) && (!c.campagne || r.campagneId === c.campagne);
   const verdictCourant = verdictDe(courant, repartition, dansSelection(periode.debut, periode.fin));
   const verdictAvant = verdictDe(avant, repartition, dansSelection(periode.avantDebut, periode.avantFin));
   const tCourant = appliquer(totaux(courant), verdictCourant);

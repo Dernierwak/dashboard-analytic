@@ -32,6 +32,7 @@ from datetime import datetime, timezone
 
 from saas.data.supabase._queries import (
     fetch_ga4_latest_date,
+    fetch_google_ad_contents_latest_date,
     fetch_google_ads_ad_insights_latest_date,
     fetch_google_ads_latest_date,
     fetch_google_asset_groups_latest_date,

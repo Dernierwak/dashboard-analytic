@@ -2,7 +2,7 @@ import Link from "next/link";
 import { GrapheGroupes } from "@/components/google/groupes-graphe";
 import { lienGoogle, type Params } from "@/lib/google/liens";
 import { nombre, TIRET } from "@/lib/google/lecture";
-import { chiffre, MODES, TAILLES, TAILLES_SANS_OBJET, TAILLE_PAR_DEFAUT, type Chiffres, type GroupesDeTermes, type ModeGroupes, type Taille } from "@/lib/google/termes";
+import { chiffre, MODES, TAILLES, TAILLES_SANS_OBJET, TAILLE_PAR_DEFAUT, TRIS, TRI_PAR_DEFAUT, type Chiffres, type GroupesDeTermes, type ModeGroupes, type Taille } from "@/lib/google/termes";
 
 // ── MODULE 6 · LES GROUPES DE TERMES ─────────────────────────────────────────
 //
@@ -13,7 +13,8 @@ import { chiffre, MODES, TAILLES, TAILLES_SANS_OBJET, TAILLE_PAR_DEFAUT, type Ch
 // écrit les liens et les chiffres, le graphe est tenu par le navigateur
 // (`groupes-graphe.tsx`, survol et fiche sans relire la page).
 //
-// L'état vit dans l'URL : `gm` (mode), `gc` (campagne), `gt` (taille). Chaque
+// L'état vit dans l'URL : `gm` (mode), `gc` (campagne), `gt` (taille), `gr`
+// (tri du classement). Chaque
 // lien n'énumère que ce qu'il change (`CLAUDE.md` §8) et garde l'ancre du module.
 
 const ANCRE = "#groupes";
@@ -59,7 +60,7 @@ export function GroupesDeTermes({ groupes, params }: { groupes: GroupesDeTermes;
         {groupes.etat !== "sans-search" && MODES.length > 1 && (
           <nav aria-label="Ranger les termes par" className="flex gap-1 rounded-full border border-line bg-white p-1 text-[13.5px]">
             {MODES.map((m) => (
-              <Link key={m.cle} href={lien(params, { gm: m.cle, gt: null })} scroll={false} className={pastille(groupes.mode === m.cle)}>
+              <Link key={m.cle} href={lien(params, { gm: m.cle, gt: null, gr: null })} scroll={false} className={pastille(groupes.mode === m.cle)}>
                 {m.nom}
               </Link>
             ))}
@@ -148,6 +149,14 @@ export function GroupesDeTermes({ groupes, params }: { groupes: GroupesDeTermes;
                 grappes={groupes.grappes}
                 taille={groupes.taille}
                 mode={groupes.mode}
+                classement={groupes.classement}
+                tris={TRIS.map((t) => ({
+                  cle: t.cle,
+                  nom: t.nom,
+                  // Le défaut ne s'écrit pas, comme la taille.
+                  href: TAILLES_SANS_OBJET[groupes.mode].includes(t.cle) ? null : lien(params, { gr: t.cle === TRI_PAR_DEFAUT ? null : t.cle }),
+                  active: groupes.tri === t.cle,
+                }))}
               />
             </>
           )}

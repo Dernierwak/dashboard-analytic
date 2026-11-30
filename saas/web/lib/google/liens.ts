@@ -7,15 +7,16 @@
 // c'est ce qui laisse les tickets suivants (Comparaison, jour, annonce, Groupes
 // de termes) ajouter leurs paramètres sans repasser sur chaque lien.
 //
-// Sans directive ni import, comme `lecture.ts` : lu par le serveur (les cartes
-// de vue sont des liens), par le client (le Bandeau) et par le harnais.
+// Sans directive, comme `lecture.ts` (son seul import) : lu par le serveur (les
+// cartes de vue sont des liens), par le client (le Bandeau) et par le harnais.
+
+import { VUE_PAR_DEFAUT } from "./lecture";
 
 export const CHEMIN_GOOGLE = "/google";
 
 /** Une valeur qui EST le défaut ne s'écrit pas : `/google` et
- *  `/google?vue=notoriete` sont la même page, la première se partage.
- *  Doit suivre `VUE_PAR_DEFAUT` de `lecture.ts`. */
-const DEFAUTS: Record<string, string> = { vue: "notoriete" };
+ *  `/google?vue=notoriete` sont la même page, la première se partage. */
+const DEFAUTS: Record<string, string> = { vue: VUE_PAR_DEFAUT };
 
 /** Changer de vue repart des métriques de la nouvelle vue : la Comparaison
  *  ne prend ses deux métriques que dans la vue (`lib/google/comparaison.ts`). */
@@ -28,6 +29,14 @@ export type Params = Record<string, string | string[] | undefined>;
  *  l'étend avec ce qu'il ouvre — ouvrir un jour retire l'annonce, rien
  *  d'autre : il ne peut jamais y avoir deux panneaux. */
 export const SANS_PANNEAU = { jour: null, annonce: null };
+
+/** Le patch d'un choix de campagne au Bandeau. Il « resserre toute la page »
+ *  (spec, récit 9) : la campagne propre aux Groupes de termes (`gc`) tombe pour
+ *  que le module suive le Bandeau, et les cases de la Comparaison (`comparer`)
+ *  ne désigneraient plus rien — elle repart du pré-cochage. */
+export function choixCampagne(cle: string | null) {
+  return { campagne: cle, comparer: null, gc: null };
+}
 
 /** Les paramètres d'un rendu serveur, SANS le jour ouvert. Le navigateur ouvre
  *  et ferme le jour sans relire la page (`lib/meta/sur-place.ts`) : le `jour`

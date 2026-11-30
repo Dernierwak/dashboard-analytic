@@ -34,6 +34,8 @@
 --          mot-clé déclencheur : le module Groupes de termes (google-ads, ticket 09)
 --   3septies) google_ads_search_term_clusters — les Clusters de Google sur 90
 --          jours, mode Clusters du même module (google-ads, ticket 10)
+--   3octies) google_ads_ad_contents — le contenu des annonces, lu dans le
+--          Panneau latéral (google-ads, ticket 08)
 --   3ter)  channel_budgets — le budget saisi, par mois et par canal
 --   4)     Tous les jetons Google dans connected_accounts (provider='google')
 --   4bis)  connected_accounts.a_reconnecter_* — le jeton mort, la reconnexion demandée
@@ -999,6 +1001,84 @@ CREATE POLICY "gads_search_term_clusters_delete_own" ON public.google_ads_search
 
 
 -- ============================================================================
+-- 3octies) GOOGLE ADS — le contenu des annonces (« Lire » dans la Comparaison)
+--       (`.scratch/google-ads/spec.md` § « Les colonnes et tables nouvelles »
+--       et § « Panneau latéral » ; ticket 08 de la construction Google Ads ;
+--       décision : ticket 12 de la carte).
+--
+--       Une ligne par annonce : ce qu'elle contient tel que Google l'a reçu.
+--       AUCUN CHIFFRE ICI : Pulse ne récolte aucune mesure par titre, par
+--       description ni par image (hors périmètre, spec), et le panneau le dit.
+--
+--       `ad_type` : `ad_group_ad.ad.type` brut (RESPONSIVE_SEARCH_AD…).
+--       `montage` : 'search' | 'display' | 'video' | 'video_responsive', ou
+--       NULL = un montage que la récolte ne sait pas lire — la ligne existe
+--       quand même, pour que le panneau le dise. Pas de CHECK : un CHECK ferait
+--       échouer l'écriture sur le fait même qu'on cherche à apprendre (même
+--       choix que `meta_ads_creatives.montage`).
+--       `final_urls` : `ad.final_urls`, « the list of possible final URLs after
+--       all cross-domain redirects for the ad » (…/reference/rpc/v26/Ad) ;
+--       vide = l'annonce n'en porte pas, et aucun lien ne s'affiche.
+--       `elements` : [{champ, rang, texte, epingle, asset, image_url, largeur,
+--       hauteur, youtube_video_id, youtube_titre}], rang à partir de 1 dans
+--       l'ordre rendu par Google. UNE COLONNE et pas une table d'éléments :
+--       l'upsert remplace la liste entière, si bien qu'une annonce passée de 15
+--       titres à 10 ne garde aucun rang périmé — sans DELETE.
+--       `image_url` est l'URL que Google rend (`ImageDimension.url`), PAS une
+--       copie dans Storage : bucket public ou privé, décision attendue de David.
+--       `recolte_le` : quand la récolte l'a lue — le contenu est celui de ce
+--       jour-là, et c'est aussi son point de reprise.
+--
+--       Ici, AVANT la section 15, pour la boucle 15.1 (politiques `partage_*`) :
+--       un invité lit les mêmes annonces que le propriétaire. Ajout seul.
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.google_ads_ad_contents (
+    user_id             uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    ad_id               text NOT NULL,
+    ad_type             text,
+    montage             text,
+    final_urls          jsonb NOT NULL DEFAULT '[]'::jsonb,
+    path1               text,
+    path2               text,
+    business_name       text,
+    call_to_action_text text,
+    elements            jsonb NOT NULL DEFAULT '[]'::jsonb,
+    recolte_le          timestamptz NOT NULL DEFAULT now(),
+    updated_at          timestamptz NOT NULL DEFAULT now(),
+    -- Une clé primaire et pas un simple UNIQUE : sans elle, l'éditeur de
+    -- tables de Supabase rend les lignes en lecture seule (même forme que
+    -- meta_ads_creatives).
+    CONSTRAINT google_ads_ad_contents_pk PRIMARY KEY (user_id, ad_id)
+);
+
+-- Le point de reprise (`fetch_google_ad_contents_latest_date`) lit la plus
+-- récente `recolte_le` d'un compte.
+CREATE INDEX IF NOT EXISTS idx_gads_ad_contents_user_recolte
+    ON public.google_ads_ad_contents (user_id, recolte_le DESC);
+
+DROP TRIGGER IF EXISTS trg_google_ads_ad_contents_updated_at ON public.google_ads_ad_contents;
+CREATE TRIGGER trg_google_ads_ad_contents_updated_at
+    BEFORE UPDATE ON public.google_ads_ad_contents
+    FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+ALTER TABLE public.google_ads_ad_contents ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "gads_ad_contents_select_own" ON public.google_ads_ad_contents;
+DROP POLICY IF EXISTS "gads_ad_contents_insert_own" ON public.google_ads_ad_contents;
+DROP POLICY IF EXISTS "gads_ad_contents_update_own" ON public.google_ads_ad_contents;
+DROP POLICY IF EXISTS "gads_ad_contents_delete_own" ON public.google_ads_ad_contents;
+CREATE POLICY "gads_ad_contents_select_own" ON public.google_ads_ad_contents
+    FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "gads_ad_contents_insert_own" ON public.google_ads_ad_contents
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gads_ad_contents_update_own" ON public.google_ads_ad_contents
+    FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gads_ad_contents_delete_own" ON public.google_ads_ad_contents
+    FOR DELETE USING (auth.uid() = user_id);
+
+
+-- ============================================================================
 -- 3ter) BUDGETS PAR MOIS — voir channel_budgets.sql (source de vérité).
 -- ============================================================================
 
@@ -1852,6 +1932,8 @@ DECLARE
         'google_ads_search_terms',
         -- les Clusters de Google (section 3septies)
         'google_ads_search_term_clusters',
+        -- le contenu des annonces Google (section 3octies)
+        'google_ads_ad_contents',
         -- ce que disent les annonces Meta (section 0bis)
         'meta_ads_creatives', 'meta_ads_creative_assets',
         -- organique et analytics
@@ -2090,7 +2172,7 @@ ALTER TABLE public.instagram_organic_posts
 --     seul le worker (clé service) écrit. Hors de la liste 15.1 exprès : elle
 --     pose aussi `partage_insert/update/delete`, qui laisseraient un éditeur
 --     invité écrire des relevés. Les politiques ne s'appellent pas `partage_*`
---     pour ne pas fausser le contrôle A (24 tables) en fin de fichier.
+--     pour ne pas fausser le contrôle A en fin de fichier.
 -- ============================================================================
 
 ALTER TABLE public.instagram_organic_posts
@@ -2468,6 +2550,9 @@ WITH attendu(kind, obj, col) AS (VALUES
     ('c', 'google_ads_search_term_clusters',  'category_label'),         -- §3septies
     ('c', 'google_ads_search_term_clusters',  'terms'),                  -- §3septies
     ('c', 'google_ads_search_term_clusters',  'window_end'),             -- §3septies
+    ('t', 'google_ads_ad_contents',           NULL),                     -- §3octies
+    ('c', 'google_ads_ad_contents',           'final_urls'),             -- §3octies
+    ('c', 'google_ads_ad_contents',           'elements'),               -- §3octies
     ('t', 'instagram_stories',                NULL),                     -- §27
     ('c', 'instagram_stories',                'link_clicks'),            -- §27
     ('c', 'instagram_stories',                'nav_tap_forward'),        -- §27
@@ -2554,15 +2639,16 @@ ORDER BY (etat = '✓'), famille, objet;
 -- Deux contrôles qui ne tiennent pas dans le tableau ci-dessus, à lancer à part
 -- le jour où le partage d'équipe pose question :
 --
---   A) Ce que l'invité peut lire — doit lister les 24 tables de la section 15.
+--   A) Ce que l'invité peut lire — doit lister les 25 tables de la section 15.
 --      (Mesuré le 2026-10-03 sur un PostgreSQL local, après l'arrivée de
 --      meta_ads_creatives et meta_ads_creative_assets : 19 tables distinctes
 --      portent une politique `partage_*`. Le ticket 03 Google Ads en ajoute
 --      deux — google_ads_conversion_actions, google_ads_conversions_by_action —
 --      d'où 21 ; le ticket 05 ajoute google_ads_asset_group_insights, d'où
 --      22 ; le ticket 09 ajoute google_ads_search_terms, d'où 23 ; le ticket
---      10 ajoute google_ads_search_term_clusters, d'où 24 — compté sur la
---      liste, pas mesuré sur une base.)
+--      10 ajoute google_ads_search_term_clusters, d'où 24 ; le ticket 08
+--      ajoute google_ads_ad_contents, d'où 25 — compté sur la liste, pas
+--      mesuré sur une base.)
 --      SELECT tablename, policyname FROM pg_policies
 --      WHERE schemaname = 'public' AND policyname LIKE 'partage_%'
 --      ORDER BY tablename, policyname;
