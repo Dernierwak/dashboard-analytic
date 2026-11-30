@@ -82,7 +82,13 @@ export function verdictValeur(
   let nonLue = false;
   let reparti = 0;
   for (const l of selection.parAction) {
-    const n = l.conversions ?? 0;
+    // Un nombre non lu n'est pas un zéro (`CLAUDE.md` §7) : on ne sait pas ce
+    // que cette action a converti, donc pas de conclusion sur sa part.
+    if (l.conversions === null) {
+      nonLue = true;
+      continue;
+    }
+    const n = l.conversions;
     if (n === 0) continue;
     reparti += n;
     const a = parId.get(l.actionId);

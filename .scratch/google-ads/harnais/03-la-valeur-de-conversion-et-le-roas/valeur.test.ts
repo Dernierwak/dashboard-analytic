@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { contenuPage, formaterValeur, VUES, type LigneGoogle, type MetriqueTendance } from "@/lib/google/lecture";
-import { RAISON_SANS_VALEUR, sansValeur, type ActionConversion, type ConversionsParAction } from "@/lib/google/valeur";
+import { RAISON_NON_LUE, RAISON_SANS_VALEUR, sansValeur, verdictValeur, type ActionConversion, type ConversionsParAction } from "@/lib/google/valeur";
 
 // Lundi 5 oct. → période 28 sept.–4 oct., période d'avant 21–27 sept.
 const CTX = { aujourdhui: "2026-10-05", dernierJourDeTravail: "2026-10-05" };
@@ -199,4 +199,17 @@ test("le jour en cours n'entre pas dans la règle", () => {
   const rep = { actions: ACTIONS, parAction: [parAction("10", 2), parAction("30", 50, { date: "2026-10-05" })] };
   const valeur = metrique(contenuPage(lignes, { vue: "conversion" }, CTX, rep).tendance, "valeur_conversion");
   assert.equal(valeur.avertissement, null);
+});
+
+test("une action dont `conversions` est NULL se lit « non lue », jamais zéro (revue, point 4)", () => {
+  // L'achat explique les 10 conversions ; la ligne du clic billet n'a pas de
+  // nombre lu. Sautée comme un zéro, elle laisserait le total s'afficher sans ⓘ.
+  const nulle = (actionId: string): ConversionsParAction => ({ ...parAction(actionId, 0), conversions: null });
+  const avecNull = verdictValeur({ conversions: 10, lignesConverties: 1, parAction: [parAction("10", 10), nulle("30")] }, ACTIONS);
+  assert.equal(avecNull.affichee, true);
+  assert.ok(avecNull.affichee && avecNull.avertissement?.includes("n'a pas lu"), "la part NULL lève l'avertissement « non lu »");
+
+  // Seule une ligne NULL : rien de vrai n'est vu → « — » avec la raison « non lue ».
+  const seule = verdictValeur({ conversions: 4, lignesConverties: 1, parAction: [nulle("10")] }, ACTIONS);
+  assert.deepEqual(seule, { affichee: false, raison: RAISON_NON_LUE });
 });

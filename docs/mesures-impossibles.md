@@ -35,6 +35,17 @@ rejeter la requête **entière** au lieu de la tronquer. `fetch_campaign_changes
 (`saas/collecte/google/ads/changements.py`) ramène donc `since` à 30 jours en
 arrière quoi qu'on lui demande.
 
+## Une action « par événement » qui reçoit des événements sans montant
+
+Une action de conversion réglée « utiliser la valeur de chaque conversion »
+(`always_use_default_value = false`) dont les événements arrivent sans valeur
+retombe sur sa valeur par défaut (souvent 1) : sa « valeur » est alors un
+comptage. Ses réglages ne le montrent pas (relevé du compte A, carte
+`.scratch/google-ads/`, issue 13 : une action à ratio exactement 1,000), donc
+Pulse ne peut pas la reconnaître. `sansValeur` (`saas/web/lib/google/valeur.ts`)
+ne range « sans valeur » que les actions dont la valeur est **imposée** à 0 ou
+à 1 ; celle-ci passe pour une vraie valeur et s'affiche sans « ⓘ ».
+
 ## Quelle page d'arrivée perd les gens
 
 Google Analytics est récolté par date × source/medium × campagne, **sans aucune
