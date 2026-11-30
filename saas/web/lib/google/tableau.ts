@@ -33,6 +33,7 @@ import {
   cleCampagne,
   DEVISE,
   ecart,
+  jourCompte,
   lectureValeur,
   METRIQUES,
   periodeDe,
@@ -215,7 +216,7 @@ export function tableauDe(
   const metriques = VUES[vue].metriques;
   const p = periodeDe(c, ctx);
   // Le même tri que `contenuPage` : le jour en cours n'entre dans rien.
-  const dans = (l: { date: string }, de: string, a: string) => l.date >= de && l.date <= a && l.date < ctx.aujourdhui;
+  const dans = (l: { date: string }, de: string, a: string) => jourCompte(l.date, { debut: de, fin: a }, ctx.aujourdhui);
   const quand = (l: { date: string }): "courant" | "avant" | null =>
     dans(l, p.debut, p.fin) ? "courant" : dans(l, p.avantDebut, p.avantFin) ? "avant" : null;
   const choisie = (l: LigneGoogle) => !c.campagne || cleCampagne(l) === c.campagne;
@@ -276,7 +277,7 @@ export function tableauDe(
   // La répartition par action des mêmes jours, et de la campagne du nœud (le
   // Total : de la campagne choisie, ou de toutes).
   const repartie = (campagne: string | null, de: string, a: string) => (r: ConversionsParAction) =>
-    r.date >= de && r.date <= a && r.date < ctx.aujourdhui && (campagne === null ? !c.campagne || r.campagneId === c.campagne : r.campagneId === campagne);
+    jourCompte(r.date, { debut: de, fin: a }, ctx.aujourdhui) && (campagne === null ? !c.campagne || r.campagneId === c.campagne : r.campagneId === campagne);
   const verdictsDe = (n: Noeud, niveau: NiveauTableau): [Verdict, Verdict] => {
     // Groupes et annonces n'ont pas de valeur lue : rien à décider, leur
     // « — » a sa propre raison.

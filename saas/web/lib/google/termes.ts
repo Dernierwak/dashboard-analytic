@@ -23,7 +23,7 @@
 //   · aucun « mauvais », aucun « à supprimer » (`CLAUDE.md` §1) : le module
 //     montre, le client décide.
 
-import { PALETTE_CAMPAGNES, PASTILLE_NEUTRE, TIRET, cleCampagne, dateCourte, nombre, type Campagne, type LigneGoogle, type Periode } from "./lecture";
+import { PALETTE_CAMPAGNES, PASTILLE_NEUTRE, TIRET, cleCampagne, dateCourte, jourCompte, nombre, type Campagne, type LigneGoogle, type Periode } from "./lecture";
 
 /** Une ligne de `google_ads_search_terms` (section 3sexies du `000`), coût déjà
  *  converti des micros (une seule fois, dans `donnees.ts`). */
@@ -477,7 +477,7 @@ export function groupesDeTermes(lu: LectureTermes, c: CommandesGroupes): Groupes
   } else if (!c.gc) campagne = bandeauSearch;
   const prerempli = !c.gc && campagne !== null;
   const dansSelection = (id: string | null) => !campagneInconnue && id !== null && (campagne ? id === campagne : cles.has(id));
-  const dansPeriode = (d: string) => d >= periode.debut && d <= periode.fin && d < aujourdhui;
+  const dansPeriode = (d: string) => jourCompte(d, periode, aujourdhui);
 
   const commun = {
     etat: "lu" as const,
