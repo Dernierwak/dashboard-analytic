@@ -19,6 +19,7 @@ import {
 } from "@/lib/google/comparaison";
 import { DEVISE, METRIQUES, TIRET, dateBulle, formaterValeur, nombre, type CleMetrique } from "@/lib/google/lecture";
 import { lienGoogle, SANS_PANNEAU, type Params } from "@/lib/google/liens";
+import { NOM_NIVEAU } from "@/lib/google/tableau";
 
 // ── MODULE 4 · LA COMPARAISON ────────────────────────────────────────────────
 //
@@ -242,12 +243,9 @@ function Valeur({ m, v, raison, fort = false }: { m: CleMetrique; v: number | nu
   );
 }
 
-const NIVEAU_LU: Record<ElementCompare["niveau"], string | null> = {
-  campagne: null,
-  groupe: "Groupe d'annonces",
-  groupe_elements: "Groupe d'éléments",
-  annonce: null,
-};
+/** Seuls les deux genres de groupes se côtoient dans la même liste : eux
+ *  seuls disent leur niveau, sous le nom de `NOM_NIVEAU`. */
+const NIVEAUX_NOMMES: ElementCompare["niveau"][] = ["groupe", "groupe_elements"];
 
 // TOUTES les lignes du niveau, classées sur la métrique 1, avec leur barre et
 // la valeur des deux métriques sous le nom. Sur une colonne, à côté du nuage,
@@ -263,7 +261,7 @@ function Liste({ c, params }: { c: DonneesComparaison; params: Params }) {
     const coche = e.place !== null;
     const couleur = coche ? couleurDePlace(e.place!) : null;
     const largeur = e.valeurs[0] === null || max === 0 ? 0 : (e.valeurs[0] / max) * 100;
-    const niveauLu = NIVEAU_LU[e.niveau];
+    const niveauLu = NIVEAUX_NOMMES.includes(e.niveau) ? NOM_NIVEAU[e.niveau] : null;
     const etiquette = `${coche ? "Décocher" : "Cocher"} ${e.nom || "sans nom"}${e.sous ? `, ${e.sous}` : ""}${e.type ? `, ${e.type.libelle}` : ""}`;
     const cocher = (
         <Link

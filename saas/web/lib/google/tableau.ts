@@ -375,7 +375,8 @@ function typeCommun(lignes: LigneTableau[]): TypeCampagne | null {
 // se somme pas. Les décimales sont celles de l'écran. Un « — » reste « — ».
 
 const SEP = ";";
-const NOM_NIVEAU: Record<NiveauTableau, string> = {
+/** Le nom de chaque niveau, une fois : l'export et la Comparaison le lisent ici. */
+export const NOM_NIVEAU: Record<NiveauTableau, string> = {
   total: "Total",
   campagne: "Campagne",
   groupe: "Groupe d'annonces",
