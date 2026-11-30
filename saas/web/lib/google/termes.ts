@@ -411,6 +411,20 @@ export function groupesDeTermes(lu: LectureTermes, c: CommandesGroupes): Groupes
   const search = lu.campagnes.filter((x) => x.type?.brut === TYPE_SEARCH && x.cout !== null);
   if (search.length === 0)
     return { etat: "sans-search", phrase: "Aucune campagne Search sur la période : il n'y a pas de recherches à montrer." };
+  // Le Bandeau resserre toute la page (spec, récit 9) : une campagne choisie
+  // là-haut qui n'est pas une Search de la période n'a pas de termes, et le
+  // module ne montre pas ceux des autres campagnes à côté d'une page resserrée.
+  // Un `gc` explicite reste maître : le Bandeau le retire quand il change.
+  if (!c.gc && c.campagne && !search.some((x) => x.cle === c.campagne)) {
+    const auBandeau = lu.campagnes.find((x) => x.cle === c.campagne);
+    return {
+      etat: "sans-search",
+      phrase:
+        auBandeau && auBandeau.type?.brut !== TYPE_SEARCH
+          ? `« ${auBandeau.nom} » n'est pas une campagne Search : elle n'a pas de termes de recherche.`
+          : "La campagne choisie n'a pas tourné en Search sur la période : il n'y a pas de recherches à montrer.",
+    };
+  }
   const mode: ModeGroupes = MODES.find((m) => m.cle === c.gm)?.cle ?? "mots-cles";
   if (mode === "mots-cles" && lu.termes === null)
     return { etat: "non-lu", mode, phrase: "Les termes de recherche n'ont pas pu être lus. Les autres chiffres de la page ne sont pas touchés." };

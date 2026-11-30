@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { campagnesDe, periodeDe, PALETTE_CAMPAGNES, PASTILLE_NEUTRE, type LigneGoogle } from "@/lib/google/lecture";
-import { lienGoogle } from "@/lib/google/liens";
+import { choixCampagne, lienGoogle } from "@/lib/google/liens";
 import { groupesDeTermes, type CommandesGroupes, type LigneTermeGoogle } from "@/lib/google/termes";
 
 const CTX = { aujourdhui: "2026-10-05", dernierJourDeTravail: "2026-10-05" };
@@ -126,11 +126,28 @@ test("une campagne Search choisie au Bandeau préremplit le filtre ; « toutes �
   assert.equal(lu({ campagne: "333", gc: "toutes" }).campagne, null);
 });
 
-test("une campagne non Search au Bandeau ne préremplit rien", () => {
-  const g = lu({ campagne: "444" });
-  assert.equal(g.campagne, null);
-  assert.equal(g.prerempli, false);
-  assert.equal(g.gcToutes, null);
+// Revue, point 2 : le Bandeau « resserre toute la page » (spec, récit 9). Une
+// campagne non Search au Bandeau n'a pas de termes : le module le dit, il ne
+// montre pas les termes des autres campagnes à côté d'une page resserrée.
+test("une campagne non Search au Bandeau : le module dit qu'elle n'a pas de termes de recherche", () => {
+  const g = lire({ campagne: "444" });
+  assert.equal(g.etat, "sans-search");
+  if (g.etat === "sans-search") {
+    assert.match(g.phrase, /PMax/);
+    assert.match(g.phrase, /termes de recherche/);
+  }
+});
+
+test("une campagne du Bandeau sans ligne sur la période : pas de recherches à montrer, pas « toutes »", () => {
+  assert.equal(lire({ campagne: "999" }).etat, "sans-search");
+});
+
+test("choisir une campagne au Bandeau retire aussi la campagne du module (`gc`) et les cases de la Comparaison", () => {
+  assert.equal(
+    lienGoogle({ vue: "trafic", gc: "222", comparer: "x", gt: "cout" }, choixCampagne("333")),
+    "/google?vue=trafic&gt=cout&campagne=333"
+  );
+  assert.equal(lienGoogle({ campagne: "333", gc: "toutes" }, choixCampagne(null)), "/google");
 });
 
 test("une campagne demandée inconnue : le module le dit, il ne montre pas « toutes »", () => {

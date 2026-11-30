@@ -29,6 +29,14 @@ export type Params = Record<string, string | string[] | undefined>;
  *  d'autre : il ne peut jamais y avoir deux panneaux. */
 export const SANS_PANNEAU = { jour: null, annonce: null };
 
+/** Le patch d'un choix de campagne au Bandeau. Il « resserre toute la page »
+ *  (spec, récit 9) : la campagne propre aux Groupes de termes (`gc`) tombe pour
+ *  que le module suive le Bandeau, et les cases de la Comparaison (`comparer`)
+ *  ne désigneraient plus rien — elle repart du pré-cochage. */
+export function choixCampagne(cle: string | null) {
+  return { campagne: cle, comparer: null, gc: null };
+}
+
 /** Les paramètres d'un rendu serveur, SANS le jour ouvert. Le navigateur ouvre
  *  et ferme le jour sans relire la page (`lib/meta/sur-place.ts`) : le `jour`
  *  que le serveur a vu est donc périmé, et un lien construit dessus rouvrirait
