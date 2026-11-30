@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { chiffre, TAILLES, type Grappe, type ModeGroupes, type Taille } from "@/lib/google/termes";
 
@@ -10,7 +11,7 @@ import { chiffre, TAILLES, type Grappe, type ModeGroupes, type Taille } from "@/
 // les deux. La disposition sort d'une petite simulation de forces, calculée une
 // fois et déterministe (aucun hasard : même rendu au serveur et au navigateur).
 // Survol et clic ouvrent la fiche sans relire la page ; ils ne sont pas dans
-// l'URL (la spec y met le mode, la campagne et la taille, pas la grappe).
+// l'URL (la spec y met le mode, la campagne, la taille et le tri, pas la grappe).
 
 const L = 920;
 const H = 580;
@@ -128,7 +129,23 @@ const COLONNES: { t: Taille; nom: string }[] = [
 const RAISON_SANS_COUT = "Google ne donne pas ce coût";
 const nomTaille = (t: Taille) => TAILLES.find((x) => x.cle === t)!.nom.toLowerCase();
 
-export function GrapheGroupes({ grappes, taille, mode }: { grappes: Grappe[]; taille: Taille; mode: ModeGroupes }) {
+/** Une commande de tri du Classement, son lien écrit par le serveur (qui tient
+ *  les paramètres de la page) ; `href: null` = barrée (Coût en mode Clusters). */
+export type CommandeTri = { cle: Taille; nom: string; href: string | null; active: boolean };
+
+export function GrapheGroupes({
+  grappes,
+  taille,
+  mode,
+  classement,
+  tris,
+}: {
+  grappes: Grappe[];
+  taille: Taille;
+  mode: ModeGroupes;
+  classement: number[];
+  tris: CommandeTri[];
+}) {
   const { noeuds, liens, dessinees } = useMemo(() => disposer(grappes, taille), [grappes, taille]);
   const [survol, setSurvol] = useState<number | null>(null);
   const [choisie, setChoisie] = useState(0);
@@ -216,7 +233,7 @@ export function GrapheGroupes({ grappes, taille, mode }: { grappes: Grappe[]; ta
 
       <aside className="min-w-0 space-y-3">
         {grappe && <Fiche grappe={grappe} />}
-        <Classement grappes={grappes} active={active} choisir={setChoisie} survoler={setSurvol} mode={mode} />
+        <Classement grappes={grappes} ordre={classement} tris={tris} active={active} choisir={setChoisie} survoler={setSurvol} mode={mode} />
       </aside>
     </div>
   );
@@ -297,14 +314,37 @@ function Fiche({ grappe }: { grappe: Grappe }) {
   );
 }
 
+/** L'en-tête d'une colonne EST sa commande de tri (user story 76). Le Coût
+ *  barré en mode Clusters, comme la taille Coût : barré, pas caché. */
+function EnTeteTri({ t }: { t: CommandeTri }) {
+  return (
+    <th className="pb-1 text-right font-normal" aria-sort={t.active ? "descending" : undefined}>
+      {t.href === null ? (
+        <span aria-disabled="true" title={RAISON_SANS_COUT} className="cursor-not-allowed line-through">
+          {t.nom}
+        </span>
+      ) : (
+        <Link href={t.href} scroll={false} className={`hover:text-ink ${t.active ? "font-semibold text-ink" : ""}`}>
+          {t.nom}
+          {t.active && " ↓"}
+        </Link>
+      )}
+    </th>
+  );
+}
+
 function Classement({
   grappes,
+  ordre,
+  tris,
   active,
   choisir,
   survoler,
   mode,
 }: {
   grappes: Grappe[];
+  ordre: number[];
+  tris: CommandeTri[];
   active: number;
   choisir: (i: number) => void;
   survoler: (i: number | null) => void;
@@ -316,13 +356,13 @@ function Classement({
         <thead>
           <tr className="text-left text-muted">
             <th className="w-[46%] pb-1 font-normal">{mode === "mots-cles" ? "Mot-clé" : "Cluster"}</th>
-            <th className="pb-1 text-right font-normal">Clics</th>
-            <th className="pb-1 text-right font-normal">Conv.</th>
-            <th className="pb-1 text-right font-normal">Coût CHF</th>
+            {tris.map((t) => (
+              <EnTeteTri key={t.cle} t={t} />
+            ))}
           </tr>
         </thead>
         <tbody>
-          {grappes.map((g, i) => (
+          {ordre.map((i) => ({ g: grappes[i], i })).map(({ g, i }) => (
             <tr key={g.id} onMouseEnter={() => survoler(i)} onMouseLeave={() => survoler(null)} className={i === active ? "bg-canvas" : ""}>
               <td className="py-0.5 pr-2">
                 <button type="button" onClick={() => choisir(i)} className="flex w-full min-w-0 items-center gap-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">

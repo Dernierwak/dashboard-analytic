@@ -84,9 +84,20 @@ export const TAILLES: { cle: Taille; nom: string }[] = [
 /** Clics par défaut (issue 21, user story 74). */
 export const TAILLE_PAR_DEFAUT: Taille = "clics";
 
+/** Les tris du Classement des grappes : clics, conversions ou coût (user story
+ *  76) — pas les impressions, que le récit ne demande pas. Le Coût est
+ *  indisponible en mode Clusters, comme la taille (`TAILLES_SANS_OBJET`). */
+export const TRIS: { cle: Taille; nom: string }[] = [
+  { cle: "clics", nom: "Clics" },
+  { cle: "conversions", nom: "Conv." },
+  { cle: "cout", nom: "Coût CHF" },
+];
+export const TRI_PAR_DEFAUT: Taille = "clics";
+
 /** Ce que l'URL porte pour le module : `gm` (mode), `gc` (campagne), `gt`
- *  (taille) — et la campagne du Bandeau, qui préremplit `gc`. */
-export type CommandesGroupes = { gm?: string; gc?: string; gt?: string; campagne?: string };
+ *  (taille), `gr` (tri du classement) — et la campagne du Bandeau, qui
+ *  préremplit `gc`. */
+export type CommandesGroupes = { gm?: string; gc?: string; gt?: string; gr?: string; campagne?: string };
 
 /** `gc=toutes` : « Toutes les campagnes » choisi alors que le Bandeau, lui, a
  *  une campagne Search — sans cette valeur, le préremplissage la reprendrait. */
@@ -138,6 +149,10 @@ export type GroupesDeTermes =
       /** `gc` désigne une campagne qui n'est pas une campagne Search lue. */
       campagneInconnue: boolean;
       grappes: Grappe[];
+      tri: Taille;
+      /** L'ordre du Classement : des index dans `grappes`, qui restent rangées
+       *  par la taille (le graphe et la grappe ouverte s'y réfèrent). */
+      classement: number[];
       /** La somme des termes listés. */
       totaux: Chiffres;
       masques: Chiffres | null;
@@ -365,6 +380,22 @@ function rangees(grappes: Omit<Grappe, "couleur">[], taille: Taille): Grappe[] {
   ];
 }
 
+/** L'ordre du Classement par `tri` : une valeur absente en bas des vraies
+ *  grappes, jamais classée comme un zéro (user story 46) ; les spéciales
+ *  restent en dernier, dans leur ordre (user story 78). */
+function classement(grappes: Grappe[], tri: Taille): number[] {
+  const index = grappes.map((g, i) => ({ g, i }));
+  const vraies = index
+    .filter(({ g }) => !g.special)
+    .sort((a, b) => {
+      const va = a.g.chiffres[tri];
+      const vb = b.g.chiffres[tri];
+      if (va === null || vb === null) return va === vb ? a.i - b.i : va === null ? 1 : -1;
+      return vb - va || a.i - b.i;
+    });
+  return [...vraies, ...index.filter(({ g }) => g.special)].map(({ i }) => i);
+}
+
 /** L'arrondi `numeric` des conversions par ligne d'insights (ticket 03) : un
  *  écart plus petit n'est pas une part masquée négative, c'est zéro. */
 const TOLERANCE_PAR_LIGNE = 0.005;
@@ -433,6 +464,8 @@ export function groupesDeTermes(lu: LectureTermes, c: CommandesGroupes): Groupes
 
   const demandee = TAILLES.find((t) => t.cle === c.gt)?.cle;
   const taille = demandee && !TAILLES_SANS_OBJET[mode].includes(demandee) ? demandee : TAILLE_PAR_DEFAUT;
+  const triDemande = TRIS.find((t) => t.cle === c.gr)?.cle;
+  const tri = triDemande && !TAILLES_SANS_OBJET[mode].includes(triDemande) ? triDemande : TRI_PAR_DEFAUT;
   const cles = new Set(search.map((x) => x.cle));
   const bandeauSearch = c.campagne && cles.has(c.campagne) ? c.campagne : null;
 
@@ -450,6 +483,7 @@ export function groupesDeTermes(lu: LectureTermes, c: CommandesGroupes): Groupes
     etat: "lu" as const,
     mode,
     taille,
+    tri,
     campagnes: search.map((x) => ({ cle: x.cle, nom: x.nom })),
     campagne,
     prerempli,
@@ -457,7 +491,10 @@ export function groupesDeTermes(lu: LectureTermes, c: CommandesGroupes): Groupes
     campagneInconnue,
     termesDepuis: lu.debutTermes,
   };
-  if (mode === "clusters") return { ...commun, ...contenuClusters(campagneInconnue ? [] : lu.clusters ?? [], campagne, periode, taille) };
+  if (mode === "clusters") {
+    const contenu = contenuClusters(campagneInconnue ? [] : lu.clusters ?? [], campagne, periode, taille);
+    return { ...commun, ...contenu, classement: classement(contenu.grappes, tri) };
+  }
 
   const lignes = (lu.termes ?? []).filter((l) => dansPeriode(l.date) && dansSelection(l.campagneId));
   const insights = lu.insights.filter((l) => dansPeriode(l.date) && dansSelection(cleCampagne(l)));
@@ -470,10 +507,12 @@ export function groupesDeTermes(lu: LectureTermes, c: CommandesGroupes): Groupes
       ? `Les termes de recherche ne sont lus que depuis le ${dateCourte(lu.debutTermes)} ${lu.debutTermes.slice(0, 4)} : la part masquée de la période ne se calcule pas.`
       : null;
   const { masques, part, raison } = partMasquee(totaux, insights, couverte);
+  const grappes = rangees(grappesMotsCles(lignes, taille), taille);
 
   return {
     ...commun,
-    grappes: rangees(grappesMotsCles(lignes, taille), taille),
+    grappes,
+    classement: classement(grappes, tri),
     totaux,
     masques,
     partMasquee: part,

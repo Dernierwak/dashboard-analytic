@@ -9,7 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { campagnesDe, periodeDe, PALETTE_CAMPAGNES, PASTILLE_NEUTRE, type LigneGoogle } from "@/lib/google/lecture";
 import { choixCampagne, lienGoogle } from "@/lib/google/liens";
-import { groupesDeTermes, type CommandesGroupes, type LigneTermeGoogle } from "@/lib/google/termes";
+import { groupesDeTermes, TRIS, type CommandesGroupes, type LigneTermeGoogle } from "@/lib/google/termes";
 
 const CTX = { aujourdhui: "2026-10-05", dernierJourDeTravail: "2026-10-05" };
 const PERIODE = periodeDe({}, CTX);
@@ -227,4 +227,44 @@ test("mode, campagne et taille vivent dans l'URL : un lien ne change que ce qu'i
   assert.equal(lu({ gm: "mots-cles" }).mode, "mots-cles");
   assert.equal(lu({ gm: "inconnu" }).mode, "mots-cles");
   assert.equal(lienGoogle({ vue: "trafic", gc: "222", campagne: "333" }, { gt: "cout" }), "/google?vue=trafic&gc=222&campagne=333&gt=cout");
+});
+
+// Revue, point 3 — le Classement des grappes se trie par clics, conversions ou
+// coût (spec, récit 76). Le tri vit dans l'URL (`gr`) comme mode, campagne et
+// taille ; une valeur absente se range en bas (récit 46), les grappes
+// spéciales restent en dernier (récit 78).
+const TERMES_TRI: LigneTermeGoogle[] = [
+  terme({ terme: "a", motCle: "A", clics: 10, impressions: 100, cout: 50, conversions: 0 }),
+  terme({ terme: "b", motCle: "B", clics: 20, impressions: 100, cout: 5, conversions: 2 }),
+  terme({ terme: "c", motCle: "C", clics: 5, impressions: 100, cout: 10, conversions: null }),
+  terme({ terme: "s", motCle: "", motCleType: "", appariement: "", clics: 99, impressions: 100, cout: 99, conversions: 9 }),
+];
+const classe = (c: CommandesGroupes) => {
+  const g = lu(c, { termes: TERMES_TRI });
+  return g.classement.map((i) => g.grappes[i].libelle);
+};
+
+test("le classement suit les clics par défaut, « sans mot-clé » en dernier", () => {
+  assert.equal(lu({}, { termes: TERMES_TRI }).tri, "clics");
+  assert.deepEqual(classe({}), ["B", "A", "C", "Sans mot-clé déclencheur"]);
+});
+
+test("gr=conversions : par conversions, une conversion non rendue en bas (« — », pas 0)", () => {
+  assert.equal(lu({ gr: "conversions" }, { termes: TERMES_TRI }).tri, "conversions");
+  assert.deepEqual(classe({ gr: "conversions" }), ["B", "A", "C", "Sans mot-clé déclencheur"]);
+});
+
+test("gr=cout : par coût, sans toucher l'ordre du graphe", () => {
+  assert.deepEqual(classe({ gr: "cout" }), ["A", "C", "B", "Sans mot-clé déclencheur"]);
+  const g = lu({ gr: "cout" }, { termes: TERMES_TRI });
+  assert.deepEqual(g.grappes.map((x) => x.libelle), ["B", "A", "C", "Sans mot-clé déclencheur"], "les ronds suivent la taille, pas le tri");
+});
+
+test("un tri inconnu (ou impressions, hors du récit 76) retombe sur les clics", () => {
+  assert.equal(lu({ gr: "impressions" }, { termes: TERMES_TRI }).tri, "clics");
+  assert.equal(lu({ gr: "n'importe" }, { termes: TERMES_TRI }).tri, "clics");
+});
+
+test("les tris proposés sont clics, conversions, coût", () => {
+  assert.deepEqual(TRIS.map((t) => t.cle), ["clics", "conversions", "cout"]);
 });

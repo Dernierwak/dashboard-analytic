@@ -465,7 +465,7 @@ async function lireRepartition(
   }
 }
 
-/** `g` : les commandes du module Groupes de termes (`gm`, `gc`, `gt`) ; la
+/** `g` : les commandes du module Groupes de termes (`gm`, `gc`, `gt`, `gr`) ; la
  *  campagne du Bandeau, qui préremplit `gc`, vient de `c`. `annonce` : l'ID
  *  demandé par « Lire », absent quand un jour est ouvert (un seul panneau). */
 export async function getDonneesGoogle(

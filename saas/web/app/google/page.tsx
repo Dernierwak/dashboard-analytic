@@ -10,7 +10,7 @@
 // réglages de la Comparaison (`type`, `niveau`, `m1`, `m2`, `comparer`),
 // le jour ouvert dans le Panneau latéral (`jour`) ou l'annonce lue
 // (`annonce`) (`lib/google/liens.ts`), et le mode, la campagne et la taille des Groupes
-// de termes (`gm`, `gc`, `gt`, `lib/google/termes.ts`). Le jour est
+// de termes (`gm`, `gc`, `gt`, `gr`, `lib/google/termes.ts`). Le jour est
 // tenu par le navigateur, qui l'ouvre sans relire la page
 // (`components/google/journal-ouvert.tsx`). Le calcul est dans
 // `lib/google/lecture.ts`, `lib/google/changements.ts` et
@@ -54,7 +54,7 @@ export default async function GooglePage({ searchParams: brutes }: { searchParam
       m2: un(searchParams.m2),
       comparer: tous(searchParams.comparer),
     },
-    { gm: un(searchParams.gm), gc: un(searchParams.gc), gt: un(searchParams.gt) },
+    { gm: un(searchParams.gm), gc: un(searchParams.gc), gt: un(searchParams.gt), gr: un(searchParams.gr) },
     // Deux panneaux n'arrivent que par une URL tapée à la main (chaque lien
     // retire l'autre) : le jour l'emporte, comme sur Meta, et l'annonce qui ne
     // s'ouvrira pas n'est pas lue pour rien.
