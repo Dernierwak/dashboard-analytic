@@ -87,3 +87,6 @@ Ses réglages ne le montrent pas (relevé compte A, carte issue 13 : une action 
 donc Pulse ne peut pas la reconnaître et l'affiche comme une vraie valeur, sans « ⓘ ».
 
 </details>
+
+
+Limite « par événement » écrite dans `docs/mesures-impossibles.md` par les corrections de revue (`5413bba` sur `google-ads/construction`).
