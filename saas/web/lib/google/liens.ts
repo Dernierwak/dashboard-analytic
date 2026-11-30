@@ -7,15 +7,16 @@
 // c'est ce qui laisse les tickets suivants (Comparaison, jour, annonce, Groupes
 // de termes) ajouter leurs paramètres sans repasser sur chaque lien.
 //
-// Sans directive ni import, comme `lecture.ts` : lu par le serveur (les cartes
-// de vue sont des liens), par le client (le Bandeau) et par le harnais.
+// Sans directive, comme `lecture.ts` (son seul import) : lu par le serveur (les
+// cartes de vue sont des liens), par le client (le Bandeau) et par le harnais.
+
+import { VUE_PAR_DEFAUT } from "./lecture";
 
 export const CHEMIN_GOOGLE = "/google";
 
 /** Une valeur qui EST le défaut ne s'écrit pas : `/google` et
- *  `/google?vue=notoriete` sont la même page, la première se partage.
- *  Doit suivre `VUE_PAR_DEFAUT` de `lecture.ts`. */
-const DEFAUTS: Record<string, string> = { vue: "notoriete" };
+ *  `/google?vue=notoriete` sont la même page, la première se partage. */
+const DEFAUTS: Record<string, string> = { vue: VUE_PAR_DEFAUT };
 
 /** Changer de vue repart des métriques de la nouvelle vue : la Comparaison
  *  ne prend ses deux métriques que dans la vue (`lib/google/comparaison.ts`). */
