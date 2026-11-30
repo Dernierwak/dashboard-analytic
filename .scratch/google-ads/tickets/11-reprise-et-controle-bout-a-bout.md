@@ -35,3 +35,13 @@ vrai).
 5. Au premier passage : regarder la durée de l'étape clusters (repli possible à ~960 requêtes chez A) et si une valeur de conversion NULL isolée ne met pas toute la sélection à « — » (BACKLOG).
 
 Décisions attendues de David : bucket des images d'annonces (public/privé) ; date du journal pour un membre invité (RLS `couverture_recolte`) ; vue par défaut Notoriété ; devise CHF en dur.
+
+## Avancement du 2026-11-30 (fait par Claude)
+
+- SQL : sections 3quater → 3septies déjà en base ; **3octies jouée** (`google_ads_ad_contents` + 4 politiques own + 4 `partage_*`), vérifiée dans `pg_policies`. Le `000` n'a PAS été rejoué en entier (il porte des `DROP COLUMN IF EXISTS` sur `connected_accounts` et `DROP TABLE IF EXISTS reco_news`).
+- PR #17 fusionnée dans `main` (`585dc8a`), Vercel déployé (statut success).
+- Worker : `weekly-fetch.yml`, `mode=mise_a_jour`, `force=true`, run 46502916279, succès (20:08 → 20:47 UTC). Compte `11043e9a…` : google 414 lignes, 356 annonces, 188 actions de conversion, 114 lignes par action, 138 groupes d'éléments, 14 885 termes, 1 483 clusters, 31 contenus d'annonces (3 montages non lus).
+- **Totaux d'octobre 2026 en base** face au repère : impressions 182 679 ✓, clics 15 688 ✓, coût 8 703,37 CHF ✓, conversions **315,71** contre 303,69 — écart non vérifié dans Google Ads ; hypothèse : conversions attribuées après coup (fenêtre de conversion), le repère datant de début novembre.
+- Signaux annexes du run : « budgets google ignorés : Request contains an invalid argument » (hors construction, `platform_budgets`) ; jeton Meta mort sur un autre compte.
+
+Reste : reprise de l'historique (`mode=complete`, `user_id` du compte, `depuis`) ; contrôle Chrome des modules.
