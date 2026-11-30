@@ -5,6 +5,8 @@ Supabase ; tout ce qui écrit vit ici.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from supabase import Client
 
 
@@ -254,6 +256,40 @@ def upsert_google_clusters_termes(supabase: Client, user_id: str, rows: list[dic
             on_conflict="user_id,campaign_id,cluster_id",
         ).execute()
 
+
+
+def upsert_google_contenu_annonces(supabase: Client, user_id: str, rows: list[dict]) -> None:
+    """Upsert google_ads_ad_contents (`contenu_annonces.recuperer`).
+    Conflict sur (user_id, ad_id) : une ligne par annonce, son contenu tel que
+    Google l'a rendu au dernier passage. Les éléments sont UNE colonne jsonb
+    réécrite en entier : une annonce passée de 15 titres à 10 ne garde aucun
+    rang périmé, sans DELETE (`CLAUDE.md` §7). `recolte_le` est écrit à chaque
+    passage — le DEFAULT ne jouerait qu'à la première insertion.
+    """
+    if not rows:
+        return
+    lu_le = datetime.now(timezone.utc).isoformat()
+    par_id = {}
+    for r in rows:
+        aid = str(r.get("ad_id", ""))
+        par_id[aid] = {
+            "user_id":             user_id,
+            "ad_id":               aid,
+            "ad_type":             r.get("ad_type"),
+            "montage":             r.get("montage"),
+            "final_urls":          r.get("final_urls") or [],
+            "path1":               r.get("path1"),
+            "path2":               r.get("path2"),
+            "business_name":       r.get("business_name"),
+            "call_to_action_text": r.get("call_to_action_text"),
+            "elements":            r.get("elements") or [],
+            "recolte_le":          lu_le,
+        }
+    records = list(par_id.values())
+    for i in range(0, len(records), _LOT_ECRITURE):
+        supabase.table("google_ads_ad_contents").upsert(
+            records[i:i + _LOT_ECRITURE], on_conflict="user_id,ad_id"
+        ).execute()
 
 def upsert_google_campaign_statuses(supabase: Client, user_id: str, status_map: dict) -> None:
     """status_map : {campaign_id: (campaign_name, effective_status, start, end)}
