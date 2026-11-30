@@ -352,7 +352,7 @@ const mul = (v: number | null, k: number) => (v === null ? null : v * k);
 
 /** Spec, user story 19 : ces totaux additionnent des types de campagnes qui
  *  ne diffusent pas de la même façon — le dire, sans les effacer. */
-const MELANGE_TYPES = "Ce total additionne tous tes types de campagnes (Search, Performance Max, Display…), comme la Vue d'ensemble de Google Ads.";
+const MELANGE_TYPES = "Ce total additionne tous tes types de campagnes (Search, Performance Max, Display…), comme le total du compte dans Google Ads.";
 
 export const METRIQUES: Record<CleMetrique, DefMetrique> = {
   impressions: {
