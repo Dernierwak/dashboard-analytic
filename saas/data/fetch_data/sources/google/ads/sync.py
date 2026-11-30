@@ -102,6 +102,12 @@ def recolter(sb, uid, refresh, customer_id, note=_rien, depuis: date | None = No
     if not access:
         return "google: token invalide"
     acces = AccesGoogle(jeton=access, client=customer_id)
+    # Date locale, comme Meta (`sources/meta/ads/sync.py`) et GA4 : la page
+    # compte en UTC (`lib/google/donnees.ts`, `toISOString`), mais la récolte
+    # tourne sur un runner GitHub Actions `ubuntu-latest`, dont l'horloge est
+    # en UTC et que `weekly-fetch.yml` ne change pas — les deux dates sont la
+    # même. Seul un lancement à la main sur une machine hors UTC décalerait le
+    # « jour en cours » d'un jour autour de minuit.
     today = date.today()
     note("budgets")
     photo_budget(sb, uid, "google",
