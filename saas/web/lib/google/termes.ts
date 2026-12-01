@@ -551,3 +551,81 @@ function contenuClusters(clusters: LigneClusterGoogle[], campagne: string | null
     phrases,
   };
 }
+
+// ── La grappe choisie, et la part d'une bulle ───────────────────────────────
+//
+// Retour de David (2026-12-01) : cliquer un cluster ou un mot-clé dans la liste
+// comme dans le graphe, le voir sélectionné, ne voir que ses termes en
+// dessous ; et savoir ce que pèse une bulle (« 27 % des… »). Harnais :
+// `.scratch/google-ads/harnais/11-la-mise-en-page/`.
+//
+// La grappe choisie vit dans l'URL (`gg`, son id) pour qu'un lien partagé la
+// rouvre (spec, récit 13), mais le navigateur la change SANS relire la page,
+// comme le jour (`lib/meta/sur-place.ts` : 1,7 à 2,9 s par navigation
+// mesurés) — les grappes sont déjà toutes dans la page.
+
+export const PARAM_GRAPPE = "gg";
+
+/** L'index de la grappe que l'URL désigne ; `null` si aucune, ou si l'id
+ *  n'est pas parmi les grappes lues (lien d'une autre période, autre mode). */
+export function grappeChoisie(grappes: { id: string }[], gg: string | null): number | null {
+  if (!gg) return null;
+  const i = grappes.findIndex((g) => g.id === gg);
+  return i < 0 ? null : i;
+}
+
+/** Un clic choisit la grappe ; un clic sur la grappe déjà choisie la libère. */
+export function basculerGrappe(courante: string | null, id: string): string | null {
+  return courante === id ? null : id;
+}
+
+/** `href` avec `gg` posé (ou retiré pour `null`), tout le reste intact — un
+ *  lien énumère ce qu'il change (`CLAUDE.md` §8), y compris le jour ouvert,
+ *  que seul le navigateur connaît. */
+export function avecGrappe(href: string, gg: string | null): string {
+  const [avantAncre, ancre] = href.split("#", 2);
+  const [chemin, recherche = ""] = avantAncre.split("?", 2);
+  const q = new URLSearchParams(recherche);
+  if (gg) q.set(PARAM_GRAPPE, gg);
+  else q.delete(PARAM_GRAPPE);
+  const s = q.toString();
+  return `${chemin}${s ? `?${s}` : ""}${ancre !== undefined ? `#${ancre}` : ""}`;
+}
+
+/** La part d'une grappe dans la mesure de TOUTES les grappes (pas seulement
+ *  celles que le graphe dessine). Les grappes d'un mode ne se recouvrent pas :
+ *  un terme sous deux mots-clés, ce sont deux lignes de Google ; un cluster
+ *  est un groupe de Google — leur somme est le total du module. Une grappe
+ *  sans la mesure rend le dénominateur faux pour toutes : `null` partout. */
+export function partDeGrappe(grappes: Grappe[], i: number, t: Taille): number | null {
+  let somme = 0;
+  for (const g of grappes) {
+    const v = g.chiffres[t];
+    if (v === null) return null;
+    somme += v;
+  }
+  const v = grappes[i]?.chiffres[t];
+  return v == null || somme <= 0 ? null : v / somme;
+}
+
+const DE_LA_MESURE: Record<Taille, string> = { clics: "des clics", impressions: "des impressions", conversions: "des conversions", cout: "du coût" };
+
+/** Le dénominateur d'une part, écrit en entier : « 27 % » seul ne dit pas de
+ *  quoi (retour de David). Les clusters se lisent sur leur fenêtre de 90 jours
+ *  (spec, Further Notes 1), au niveau compte sans campagne (Further Notes 2). */
+export function denominateurPart(mode: ModeGroupes, t: Taille, campagne: string | null): string {
+  if (mode === "clusters")
+    return campagne
+      ? `${DE_LA_MESURE[t]} des clusters de « ${campagne} » sur leur fenêtre de 90 jours`
+      : `${DE_LA_MESURE[t]} de tous les clusters du compte sur leur fenêtre de 90 jours`;
+  return `${DE_LA_MESURE[t]} des termes de recherche listés de ${campagne ? `« ${campagne} »` : "tes campagnes Search"} sur la période`;
+}
+
+export type TermeListe = TermeDeGrappe & { grappe: number };
+
+/** Tous les termes, chacun sous sa grappe, quand aucune n'est choisie. Pas
+ *  dédoublonnés ni sommés : un terme sous deux grappes garde ses deux lignes,
+ *  telles que Google les rend. */
+export function tousLesTermes(grappes: Grappe[], t: Taille): TermeListe[] {
+  return grappes.flatMap((g, grappe) => g.termes.map((x) => ({ ...x, grappe }))).sort(parTaille(t));
+}

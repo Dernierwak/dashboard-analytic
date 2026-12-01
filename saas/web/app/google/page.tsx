@@ -10,9 +10,9 @@
 // réglages de la Comparaison (`type`, `niveau`, `m1`, `m2`, `comparer`),
 // le jour ouvert dans le Panneau latéral (`jour`) ou l'annonce lue
 // (`annonce`) (`lib/google/liens.ts`), et le mode, la campagne et la taille des Groupes
-// de termes (`gm`, `gc`, `gt`, `gr`, `lib/google/termes.ts`). Le jour est
-// tenu par le navigateur, qui l'ouvre sans relire la page
-// (`components/google/journal-ouvert.tsx`). Le calcul est dans
+// de termes (`gm`, `gc`, `gt`, `gr`, `lib/google/termes.ts`). Le jour et la
+// grappe choisie (`gg`) sont tenus par le navigateur, qui les change sans
+// relire la page (`components/google/journal-ouvert.tsx`, `groupes-graphe.tsx`). Le calcul est dans
 // `lib/google/lecture.ts`, `lib/google/changements.ts` et
 // `lib/google/tableau.ts` (le Tableau détaillé), `lib/google/comparaison.ts`
 // (la Comparaison), `lib/google/termes.ts` (les Groupes de termes),
@@ -30,7 +30,7 @@ import { PanneauLateral } from "@/components/meta/panneau";
 import { TrouDeRecolte } from "@/components/trou-recolte";
 import { aideJournal, jourOuvertDe, joursMarques } from "@/lib/google/changements";
 import { getDonneesGoogle } from "@/lib/google/donnees";
-import { lienGoogle, SANS_PANNEAU, sansJour, type Params } from "@/lib/google/liens";
+import { lienGoogle, SANS_PANNEAU, sansEtatNavigateur, type Params } from "@/lib/google/liens";
 import { getVuesGoogle } from "@/lib/google/vues-donnees";
 import { VuesEnregistrees } from "@/components/google/vues-enregistrees";
 import { redirect } from "next/navigation";
@@ -42,9 +42,9 @@ const un = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const tous = (v: string | string[] | undefined) => (v === undefined ? undefined : Array.isArray(v) ? v : [v]);
 
 export default async function GooglePage({ searchParams: brutes }: { searchParams: Params }) {
-  // Les composants reçoivent les paramètres sans le jour : c'est le
-  // navigateur qui le tient (`sansJour`).
-  const searchParams = sansJour(brutes);
+  // Les composants reçoivent les paramètres sans le jour ni la grappe
+  // choisie : c'est le navigateur qui les tient (`sansEtatNavigateur`).
+  const searchParams = sansEtatNavigateur(brutes);
   // Lancées en même temps que la page ; attendues d'abord seulement sur
   // `/google` nu, le seul cas où la vue par défaut redirige — inutile de lire
   // des chiffres qu'on ne montrera pas.
@@ -118,9 +118,12 @@ export default async function GooglePage({ searchParams: brutes }: { searchParam
           params={searchParams}
         />
         <Comparaison comparaison={google.comparaison} dates={google.dates} params={searchParams} sujet={sujet} />
-        <TableauDetaille tableau={google.tableau} />
-        {/* En bas de page, à la place de l'ancienne « Analyse » (carte, issue 21). */}
+        {/* L'ordre du retour de David (2026-12-01) : on comprend d'abord les
+            grosses métriques et la tendance, puis quelle campagne marche le
+            mieux, puis ce que les gens ont cherché — et le détail campagne par
+            campagne, annonce par annonce, tout en bas. */}
         <GroupesDeTermes groupes={google.groupes} params={searchParams} />
+        <TableauDetaille tableau={google.tableau} />
       </div>
 
       {journal ? (

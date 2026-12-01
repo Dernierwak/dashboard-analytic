@@ -100,6 +100,9 @@ export type LigneTableau = {
   avertissements: (string | null)[];
   /** L'écart du chiffre principal contre la période d'avant. */
   ecart: number | null;
+  /** Le coût de la période, quelle que soit la vue : le module range ses
+   *  campagnes par coût (retour de David, 2026-12-01). `null` sans ligne. */
+  cout: number | null;
   /** Pourquoi une campagne ne se déplie pas, quand c'est son type qui le veut. */
   sansDetail: string | null;
   enfants: LigneTableau[];
@@ -316,6 +319,7 @@ export function tableauDe(
       raisons: metriques.map((m, i) => (valeurs[i] === null ? lus[i].raison ?? raisonDe(m, t, valeurs[i]) : null)),
       avertissements: lus.map((x, i) => (valeurs[i] === null ? null : x.avertissement)),
       ecart: ecart(valeurs[0], valeurDe(principale, appliquer(totaux(n.avant), verdictAvant))),
+      cout: t ? t.cout : null,
       sansDetail: niveau === "campagne" ? sansDetailDe(n, type, enfants) : null,
       enfants,
     };
@@ -359,6 +363,45 @@ export function tableauDe(
     total: total.courant.length > 0 ? versLigne(total, "total", typeCommun(lignes), []) : null,
     lignes,
   };
+}
+
+// ── Les campagnes rangées par type ───────────────────────────────────────────
+//
+// Retour de David (2026-12-01) : « pas mettre toutes les campagnes comme tu les
+// as mises là, ça n'a pas de sens ». Le module les range par type (Search,
+// PMax…), le type le plus coûteux en tête, et dans chaque type de la campagne
+// la plus coûteuse à la moins coûteuse — quelle que soit la vue, pour qu'une
+// campagne ne change pas de place quand on change de vue. Harnais :
+// `.scratch/google-ads/harnais/11-la-mise-en-page/`.
+
+/** Une campagne au type jamais lu n'est rangée sous aucun type : elle n'est
+ *  pas devinée (`Campagne.type`, `./lecture`). */
+export const TYPE_NON_LU = "Type non lu";
+
+export type SectionType = {
+  libelle: string;
+  type: TypeCampagne | null;
+  /** La somme des coûts de ses campagnes ; `null` dès qu'un coût manque. */
+  cout: number | null;
+  campagnes: LigneTableau[];
+};
+
+/** `null` passe derrière tout : on ne range pas ce qu'on n'a pas mesuré. */
+const parCout = (a: { cout: number | null; nom?: string; libelle?: string }, b: typeof a) =>
+  (b.cout ?? -1) - (a.cout ?? -1) || (a.nom ?? a.libelle ?? "").localeCompare(b.nom ?? b.libelle ?? "", "fr");
+
+export function sectionsParType(t: Tableau): SectionType[] {
+  const parType = new Map<string, SectionType>();
+  for (const l of t.lignes) {
+    const libelle = l.type?.libelle ?? TYPE_NON_LU;
+    let s = parType.get(libelle);
+    if (!s) parType.set(libelle, (s = { libelle, type: l.type, cout: 0, campagnes: [] }));
+    s.campagnes.push(l);
+    s.cout = s.cout === null || l.cout === null ? null : s.cout + l.cout;
+  }
+  const sections = [...parType.values()];
+  for (const s of sections) s.campagnes.sort(parCout);
+  return sections.sort(parCout);
 }
 
 /** Le type du Total : celui de toutes ses campagnes s'il n'y en a qu'un. */

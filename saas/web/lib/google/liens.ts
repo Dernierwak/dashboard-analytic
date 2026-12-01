@@ -11,6 +11,7 @@
 // cartes de vue sont des liens), par le client (le Bandeau) et par le harnais.
 
 import { VUE_PAR_DEFAUT } from "./lecture";
+import { PARAM_GRAPPE } from "./termes";
 
 export const CHEMIN_GOOGLE = "/google";
 
@@ -45,6 +46,15 @@ export function choixCampagne(cle: string | null) {
  *  navigateur dit quel jour est ouvert. */
 export function sansJour(params: Params): Params {
   const { jour: _jour, ...reste } = params;
+  return reste;
+}
+
+/** Les paramètres d'un rendu serveur sans RIEN de ce que le navigateur tient
+ *  seul : le jour ouvert et la grappe choisie des Groupes de termes (`gg`,
+ *  `lib/google/termes.ts`), changés tous deux sans relire la page — même
+ *  piège que `sansJour`. Ce que la page donne à ses liens. */
+export function sansEtatNavigateur(params: Params): Params {
+  const { [PARAM_GRAPPE]: _grappe, ...reste } = sansJour(params);
   return reste;
 }
 
