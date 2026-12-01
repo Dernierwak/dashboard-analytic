@@ -408,3 +408,10 @@ Rien ici n'est abandonné : c'est ce qu'on reprend quand la base est propre.
   scinder (il porte vues, période, totaux et règle de valeur) ; le Data
   Clump `{ debut, fin, aujourdhui, campagne }` qui voyage de module en module
   et mériterait un type « sélection ».
+- **Étendre les vues enregistrées à Meta.** La page Google garde ses filtres
+  sous un nom (`saas/web/lib/google/vues.ts`, table `vues_enregistrees`,
+  section 3nonies du SQL). La table porte déjà une colonne `page` pour
+  accueillir `meta` sans migration ; reste un `lib/meta/vues.ts` (les
+  paramètres de `lienMeta`, la période glissante des raccourcis Meta) et le
+  composant sous le Bandeau Meta. Demande de David (2026-12-01) : « une fois
+  qu'on a fait nos filtres, on peut les garder ».
