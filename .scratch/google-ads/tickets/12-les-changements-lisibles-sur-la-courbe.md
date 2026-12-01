@@ -30,3 +30,30 @@ sur Instagram pendant la période.
 L'historique antérieur à la première récolte n'existera jamais
 (`docs/mesures-impossibles.md`). La courbe doit le dire, pas laisser croire qu'il
 ne s'est rien passé.
+
+## Extension : les clusters avant / après un jour de travail (David, 2026-12-01)
+
+**Demande** : cliquer sur un jour de travail (« mercredi : 2 mots-clés ajoutés, 1
+négatif ») et voir les clusters de la semaine avant à côté de ceux de la semaine
+après. Ce qui est apparu, ce qui a disparu, ce qui a grossi, en même temps que la
+courbe des conversions. Même chose pour un rapport : « au début, ces clusters ;
+maintenant, ceux-là ». David : « on n'est pas loin de pouvoir avoir un truc
+extrêmement pertinent ».
+
+**Faits vérifiés** :
+- **Fenêtre libre** : la fenêtre de 90 jours est un choix de Pulse
+  (`clusters_termes.py`, `JOURS_FENETRE`). Google accepte n'importe quelle plage
+  dans le WHERE, avec un historique depuis mars 2023. Seul `segments.date` dans le
+  SELECT est refusé (Reports overview v21).
+- **Aucun historique** : la clé de `google_ads_search_term_clusters` est
+  (`user_id`, `campaign_id`, `cluster_id`), donc chaque passage écrase le précédent.
+  1 657 lignes, 2,5 Mo.
+- **Changements déjà là** : `platform_changes` contient 173 changements Google de
+  catégorie `motcle`.
+
+**À tester sur un vrai compte avant de construire** :
+- les `cluster_id` sont-ils stables entre deux semaines qui ne se chevauchent pas ?
+- quelle part des termes tombe dans le fourre-tout sur 7 jours ?
+
+**Limites à écrire à l'écran** : pas de coût ; « en même temps », jamais « grâce
+à » ; la saison.
