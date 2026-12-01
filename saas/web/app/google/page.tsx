@@ -31,6 +31,9 @@ import { TrouDeRecolte } from "@/components/trou-recolte";
 import { aideJournal, jourOuvertDe, joursMarques } from "@/lib/google/changements";
 import { getDonneesGoogle } from "@/lib/google/donnees";
 import { lienGoogle, SANS_PANNEAU, sansEtatNavigateur, type Params } from "@/lib/google/liens";
+import { getVuesGoogle } from "@/lib/google/vues-donnees";
+import { VuesEnregistrees } from "@/components/google/vues-enregistrees";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +45,14 @@ export default async function GooglePage({ searchParams: brutes }: { searchParam
   // Les composants reçoivent les paramètres sans le jour ni la grappe
   // choisie : c'est le navigateur qui les tient (`sansEtatNavigateur`).
   const searchParams = sansEtatNavigateur(brutes);
+  // Lancées en même temps que la page ; attendues d'abord seulement sur
+  // `/google` nu, le seul cas où la vue par défaut redirige — inutile de lire
+  // des chiffres qu'on ne montrera pas.
+  const vuesEnCours = getVuesGoogle(brutes);
+  if (Object.keys(brutes).length === 0) {
+    const { redirection } = await vuesEnCours;
+    if (redirection) redirect(redirection);
+  }
   const google = await getDonneesGoogle(
     {
       vue: un(searchParams.vue),
@@ -67,6 +78,7 @@ export default async function GooglePage({ searchParams: brutes }: { searchParam
   const { journal } = google;
   const marques = journal && joursMarques(journal, campagne, google.dates);
   const fermeture = lienGoogle(searchParams, SANS_PANNEAU);
+  const vues = await vuesEnCours;
 
   return (
     // Pas de `max-w-*` : même raison que /meta, le conteneur prend toute la
@@ -84,6 +96,7 @@ export default async function GooglePage({ searchParams: brutes }: { searchParam
         raccourcis={google.raccourcis}
         hier={google.hier}
       />
+      <VuesEnregistrees vues={vues} params={searchParams} />
 
       {/* Ce qu'on n'a pas pu lire, AVANT les chiffres qu'il explique : sans
           lui, une récolte en échec se lirait comme une chute. */}

@@ -6,7 +6,7 @@ import { dernierJourDeTravail, enFrancais, horodatage } from "@/lib/jour-de-trav
 import { annonceDe, annonceOuverteDe, type AnnonceOuverte, type ContenuAnnonceGoogle, type LigneContenuGoogle } from "@/lib/google/annonce";
 import { changementDe, type ChangementGoogle, type LigneChangementGoogle } from "@/lib/google/changements";
 import { comparaisonDe, type CommandesComparaison, type Comparaison } from "@/lib/google/comparaison";
-import { contenuPage, decaler, lireToutesLesPages, periodeDe, type ContenuPage, type LigneGoogle } from "@/lib/google/lecture";
+import { contenuPage, decaler, lireToutesLesPages, periodeDe, type ContenuPage, type Contexte, type LigneGoogle } from "@/lib/google/lecture";
 import { tableauDe, type LigneAnnonceGoogle, type LigneGroupeElementsGoogle, type Tableau } from "@/lib/google/tableau";
 import { groupesDeTermes, type CommandesGroupes, type GroupesDeTermes, type LigneClusterGoogle, type LigneTermeGoogle } from "@/lib/google/termes";
 import type { Repartition } from "@/lib/google/valeur";
@@ -465,6 +465,24 @@ async function lireRepartition(
   }
 }
 
+/** Le jour que lit la page : aujourd'hui, le dernier Jour de travail, et le
+ *  dernier jour lu si la récolte Google a échoué. Exporté pour les vues
+ *  enregistrées (`vues-donnees.ts`), qui traduisent un glissant en dates AVANT
+ *  de lire la page — avec le même contexte, sinon leurs dates ne seraient pas
+ *  celles des raccourcis du Bandeau. */
+export async function contexteGoogle(supabase: ReturnType<typeof createClient>, uid: string) {
+  const maintenant = new Date();
+  // Le canal muet AVANT la période : c'est lui qui la borne quand la récolte a
+  // échoué (`periodeDe`).
+  const muet = (await fetchCanauxMuets(supabase, uid)).find((m) => m.canal === "google") ?? null;
+  const ctx: Contexte = {
+    aujourdhui: iso(maintenant),
+    dernierJourDeTravail: iso(dernierJourDeTravail(await jourDeTravailDuCompte(), maintenant)),
+    dernierJourLu: muet?.depuis ?? null,
+  };
+  return { ctx, muet };
+}
+
 /** `g` : les commandes du module Groupes de termes (`gm`, `gc`, `gt`, `gr`) ; la
  *  campagne du Bandeau, qui préremplit `gc`, vient de `c`. `annonce` : l'ID
  *  demandé par « Lire », absent quand un jour est ouvert (un seul panneau). */
@@ -476,15 +494,7 @@ export async function getDonneesGoogle(
   const supabase = createClient();
   const compte = await getCompteActif();
   const uid = compte.uid;
-  const maintenant = new Date();
-  // Le canal muet AVANT la période : c'est lui qui la borne quand la récolte a
-  // échoué (`periodeDe`).
-  const muet = (await fetchCanauxMuets(supabase, uid)).find((m) => m.canal === "google") ?? null;
-  const ctx = {
-    aujourdhui: iso(maintenant),
-    dernierJourDeTravail: iso(dernierJourDeTravail(await jourDeTravailDuCompte(), maintenant)),
-    dernierJourLu: muet?.depuis ?? null,
-  };
+  const { ctx, muet } = await contexteGoogle(supabase, uid);
   // La période d'abord, pour ne lire que ses lignes et celles d'avant.
   const p = periodeDe(c, ctx);
 
