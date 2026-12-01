@@ -57,3 +57,34 @@ extrêmement pertinent ».
 
 **Limites à écrire à l'écran** : pas de coût ; « en même temps », jamais « grâce
 à » ; la saison.
+
+### Décisions de David (2026-12-01, suite)
+
+- **Une lecture par jour de modification** : la récolte lit les clusters 1 à 2
+  semaines avant et 1 à 2 semaines après. Un clic sur la modification les montre
+  côte à côte. **2 semaines par défaut**, 1 semaine au choix ; de toute façon, il
+  faut attendre que l'après soit écoulé.
+- **La vue sur 90 jours reste** : c'est elle qui dit sur quoi travailler.
+- **Lecture seule** : on ajoute le mot-clé ou le négatif dans Google Ads, et Pulse
+  montre l'avant et l'après. C'est une hypothèse posée en Q3 et non contredite.
+
+### Nouveau : la part de chaque mot-clé dans un cluster
+
+David : « ce cluster appartient peut-être à 90 % à un mot-clé et à 10 % à l'autre ;
+quel mot-clé a réellement créé ce cluster ? »
+
+C'est faisable, et vérifié le 2026-12-01 sur « weihnachtsmarkt bern » : on
+rapproche chaque terme du cluster de `google_ads_search_terms`, sur le même texte,
+la même campagne et la même fenêtre. Résultat :
+- weihnachtsmarkt bern [Exacte] : 56 % des clics ;
+- weihnachten in bern [Large] : 19 % ;
+- weihnachtsmarkt bern 2026 [Large] : 19 % ;
+- puis 4 %, 2 %, et trois mots-clés à environ 0 %.
+
+À savoir :
+- **C'est un rapprochement de Pulse** : Google ne donne pas le lien entre un
+  cluster et un mot-clé. Il faut le dire à l'écran.
+- **Un terme peut venir de plusieurs mots-clés** : la part se calcule sur les
+  clics (ou les impressions), pas sur le nombre de termes.
+- **Termes sans mot-clé** : ceux qu'on ne retrouve pas, servis par PMax ou masqués
+  par Google, ont leur propre ligne, jamais répartie.
