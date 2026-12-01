@@ -45,3 +45,10 @@ Décisions attendues de David : bucket des images d'annonces (public/privé) ; d
 - Signaux annexes du run : « budgets google ignorés : Request contains an invalid argument » (hors construction, `platform_budgets`) ; jeton Meta mort sur un autre compte.
 
 Reste : reprise de l'historique (`mode=complete`, `user_id` du compte, `depuis`) ; contrôle Chrome des modules.
+
+## Retour de David du 2026-12-01 — livré
+
+- PR #19 (`30b59ab`) : ordre Vue → Tendance → Comparaison → Groupes de termes → « Campagnes et annonces » en dernier (regroupées par type, triées par coût, 5 puis « Voir les N autres ») ; sélecteur Mots-clés / Clusters expliqué ; clusters en haut, termes filtrés dessous ; sélection d'une grappe par la liste ou le graphe (paramètre `gg`) ; bulles avec leur part et son dénominateur ; graphe animé. Harnais `11-la-mise-en-page` (22 tests).
+- PR #18 (`14c0c44`) : vues enregistrées (table `vues_enregistrees`, SQL joué, 8 politiques vérifiées). Harnais `vues-enregistrees` (14 tests).
+- Non vu dans Chrome : la production demande une connexion. `dashboard-analytic.vercel.app` répond 404 ; domaine de production à vérifier dans Vercel.
+- Reste : `gg` n'est pas gardé par les vues enregistrées et se perd en ouvrant « Lire ».
