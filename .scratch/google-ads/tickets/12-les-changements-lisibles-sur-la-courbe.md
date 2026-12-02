@@ -338,3 +338,25 @@ sur 594 termes.
 - **Constat affiché pour « in der nähe »** : aucun mot-clé ne vise ce cluster. Le
   plus ciblé, « öffnungszeiten weihnachtsmärkte bern », n'y envoie que 19,6 % de
   ses termes.
+
+### Maquette v10 : la variante Tableau, une couleur par cluster, le survol relié (David, 2026-12-02)
+
+- **David retient la variante 1 (Tableau)** et la vue d'ensemble des mots-clés
+  (« tu cliques sur un mot-clé et tu vois où ils sont exactement »).
+- **Une couleur par cluster, partout et légère** : sur les disques, en plus clair
+  sur les termes au repos, sur les points de la mini-carte et sur les colonnes de
+  la vue d'ensemble. Les 10 premiers clusters (par clics) prennent la palette
+  Tableau10, pour qu'ils restent bien distincts ; les suivants, une teinte à
+  l'angle d'or. Le cluster choisi prend sa couleur forte au lieu du bleu.
+- **La couleur des disques ne montre plus le CTR.** Le CTR se lit sur la
+  mini-carte, avec des lignes de CTR constant (5 % et 20 %), dans les infobulles
+  et en tête du module.
+- **Le survol prévisualise, le clic fixe** :
+  - un mot-clé survolé (dans le tableau du cluster ou dans la vue d'ensemble)
+    allume ses termes sur la carte ;
+  - un disque ou un terme survolé allume le point du cluster sur la mini-carte,
+    et inversement.
+- **La mini-carte dit ce qu'elle montre** : « Performance des clusters · un point
+  = un cluster ». David ne savait pas si c'étaient des mots-clés ou des clusters.
+- **Risque à surveiller** : 27 couleurs, c'est beaucoup. Elles restent claires au
+  repos et ne deviennent fortes que pour ce qui est en jeu.
