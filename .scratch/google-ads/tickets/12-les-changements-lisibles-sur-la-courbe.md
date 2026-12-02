@@ -172,3 +172,29 @@ de mode, le graphe à bulles, le Classement, la liste des termes, et la nouvelle
   écoulée, la modification est **« en cours »**. Hypothèse : l'avant est montré
   quand même, avec la date où l'après sera lisible.
 - **Une maquette jetable** avec les vraies données est demandée.
+
+### Nouvelle direction après la maquette v1 (David, 2026-12-02)
+
+La maquette v1 (bulles, puis avant / après en tableau dans le panneau du jour) ne
+répond pas à la façon dont David veut analyser. Il veut :
+1. **Une carte de performance des clusters** : position = impressions × CTR,
+   taille = clics, avec le nombre de mots-clés et de termes au survol. Il veut y
+   repérer les gros qui rapportent le trafic, les clusters peu vus mais très
+   cliqués (« trouver des mots-clés qui donnent plus d'impressions là-dedans »), et
+   ceux qui sont hors sujet.
+2. **L'avant / après comme un DÉPLACEMENT** sur cette carte : une flèche de la
+   position d'avant à la position d'après, en moyenne par jour. La Tendance seule
+   « n'apporte pas grand-chose » à part dire qu'il y a eu des changements.
+3. **Une carte de proximité des termes** (« k-means, neighbors ») : les termes
+   proches sont groupés, et un groupe isolé saute aux yeux, ce qui peut donner un
+   sujet de nouvelle campagne.
+
+Maquette v2 faite : TF-IDF sur des n-grammes de 3 à 4 lettres, puis t-SNE (cosinus),
+sur 594 termes.
+- **Constat** : la carte isole naturellement les langues (FR, IT, EN) et les
+  sous-thèmes écrits de façon proche.
+- **Limite, à écrire à l'écran** : elle ne rapproche pas les synonymes ni les
+  traductions.
+- **Contrainte** : aucun modèle de langage dans le produit (`CLAUDE.md` §1). Des
+  embeddings sémantiques sont donc exclus, sauf décision contraire de David
+  consignée dans un ADR.
