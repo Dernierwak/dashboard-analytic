@@ -278,3 +278,33 @@ sur 594 termes.
   mot-clé ouverte, ou tous les mots-clés). Un mot-clé en correspondance large
   colore presque toute la carte en orange (437 termes sur 594 pour « weihnachten
   in bern »).
+
+### Maquette v8 : une couleur par cluster, et c'est le mot-clé qui s'étale (David, 2026-12-02)
+
+- **La confusion de David** : « pourquoi ce cluster a tant de termes dans
+  d'autres clusters ? ». Il n'en a pas. **Un terme est rangé dans un seul
+  cluster, presque toujours** : sur 594 termes, Google en liste 7 dans deux
+  clusters à la fois, avec les mêmes chiffres des deux côtés (4 d'entre eux
+  touchent « in der nähe » et « weihnachtsmarkt »). Ce qui s'étale, ce sont **les
+  mots-clés** : les 12 sont en correspondance large, et « weihnachten in bern »
+  déclenche des termes dans les 27 clusters. La v7 entretenait la confusion en
+  colorant d'office les termes du mot-clé dès le clic sur un cluster.
+- **Corrigé** :
+  - un clic sur un cluster ne colore que **ses** termes ;
+  - une ligne ouverte colore les termes du mot-clé **à la couleur de leur
+    propre cluster** : bleu pour ici, puis 5 couleurs pour les 5 clusters où ce
+    mot-clé envoie le plus, et gris pour les autres ;
+  - les colonnes de la matrice portent les mêmes couleurs ;
+  - la ligne ouverte le dit en une phrase : « a déclenché 467 termes, rangés
+    dans 27 clusters ; 27 sont ici, les 440 autres ne font pas partie de ce
+    cluster ».
+- **Le mode Termes devient la vue par défaut** : David lit les cases comme
+  « X % des termes de ce mot-clé sont rangés dans ce cluster ». En mode Termes,
+  c'est exactement ça. Clics et Impressions restent en bascule. Chaque case
+  porte « N termes · N clics ».
+- **Piège du mode Termes** : la colonne « part du cluster » peut dépasser 100 %,
+  parce qu'un terme peut arriver par deux mots-clés. C'est écrit dans le module.
+- **Note de vérification** : un premier contrôle sur la carte disait « 0 terme
+  dans deux clusters », parce que la carte garde un seul point par terme. Les
+  liens complets donnent 7. Il faut toujours vérifier sur la source la plus
+  complète.
