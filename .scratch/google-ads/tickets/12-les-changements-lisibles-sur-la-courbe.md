@@ -308,3 +308,33 @@ sur 594 termes.
   dans deux clusters », parce que la carte garde un seul point par terme. Les
   liens complets donnent 7. Il faut toujours vérifier sur la source la plus
   complète.
+
+### Maquette v9 : un cluster choisi n'affiche que lui (David, 2026-12-02)
+
+- **Décision de David** : quand on choisit un cluster, on analyse ce cluster, pas
+  les mots-clés. Les colonnes des autres clusters perdaient le lecteur (« j'ai
+  l'impression que je dois m'intéresser aux autres clusters »). Elles quittent la
+  vue du cluster.
+- **Vue du cluster** : une ligne par mot-clé qui y amène des termes, avec :
+  - le nombre de termes ici et leur part du cluster ;
+  - les clics, les impressions et le CTR de ces termes ;
+  - le **ciblage du mot-clé** : de tous ses termes, la part rangée ici. Un
+    mot-clé proche du cluster a un ciblage élevé ; les repères sont 70 % et 30 %.
+
+  Le dépliage montre les termes d'ici. Sur la carte, seuls les termes du cluster
+  se colorent ; la ligne ouverte passe en plein, le reste du cluster en pâle.
+- **Vue d'ensemble, sans sélection** : la répartition de chaque mot-clé sur les
+  clusters (les 6 principaux en couleur, les autres en gris). Un clic sur un
+  mot-clé colore ses termes sur la carte, à la couleur de leur cluster ; un clic
+  sur un nom de cluster l'ouvre. C'est la place de « ce mot-clé est un peu
+  partout ».
+- **Trois variantes du module** : 1, tableau dépliable ; 2, composition (une
+  barre du cluster par mot-clé, puis une carte par mot-clé) ; 3, les termes
+  d'abord, groupés par mot-clé. Le choix est en attente.
+- **Fait mesuré** : les 50 termes de « in der nähe » arrivent par 123 couples
+  terme × mot-clé, soit 2,5 mots-clés par terme en moyenne. Les mots-clés larges
+  se recouvrent, et les parts du cluster dépassent 100 % au total. C'est écrit
+  dans le module.
+- **Constat affiché pour « in der nähe »** : aucun mot-clé ne vise ce cluster. Le
+  plus ciblé, « öffnungszeiten weihnachtsmärkte bern », n'y envoie que 19,6 % de
+  ses termes.
