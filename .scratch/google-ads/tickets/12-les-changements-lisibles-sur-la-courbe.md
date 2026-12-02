@@ -198,3 +198,26 @@ sur 594 termes.
 - **Contrainte** : aucun modèle de langage dans le produit (`CLAUDE.md` §1). Des
   embeddings sémantiques sont donc exclus, sauf décision contraire de David
   consignée dans un ADR.
+
+### Maquettes v3 à v5 : choix de David (2026-12-02)
+
+- **La carte retenue est la variante 2** : la proximité en grand (un disque par
+  cluster, posé parmi les termes qui lui ressemblent ; taille = impressions,
+  couleur = CTR), avec une **mini-carte impressions × clics** dans le coin. Ce
+  qu'on écarte : la C (des termes qui éclatent au clic), les cartes liées côte à
+  côte, et la bascule animée.
+- **Au clic sur un cluster** : aucun trait. Ses termes se colorent (bleu, et orange
+  s'ils ressemblent davantage à un autre cluster), son disque s'allège, et les
+  autres restent visibles. Un nouveau clic, un clic dans le vide ou Échap
+  désélectionnent. La carte peut s'agrandir.
+- **La mesure « ressemble plutôt à un autre cluster »** passe de la distance sur la
+  carte (fragile, car le t-SNE écrase les distances) au **cosinus TF-IDF**
+  (n-grammes de 3 à 4 lettres) entre le terme et le centre de chaque cluster,
+  calculé avant la projection. 116 termes sur 594 sont signalés.
+- **Définitions à écrire dans le module** :
+  - **Part du cluster** : les clics des termes de CE cluster déclenchés par le
+    mot-clé, divisés par les clics de tous les termes du cluster.
+  - **De ses clics, ici** : les clics du mot-clé dans ce cluster, divisés par ses
+    clics dans tous les clusters de la campagne.
+- **Le module du dessous est en cours de choix** entre trois présentations : des
+  tableaux expliqués, des phrases, ou une matrice « où vit chaque mot-clé ».
