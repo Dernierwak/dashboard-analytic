@@ -251,3 +251,30 @@ sur 594 termes.
   Clics / Impressions. Le choix est en attente.
 - **Ensuite** : le module de comparaison avant / après, qui reprendra la matrice
   retenue.
+
+### Maquette v7 : la matrice dépliable, reliée à la carte (David, 2026-12-02)
+
+- **David retient la matrice 1, dépliable.** Ce qu'il aime : déplier une ligne
+  pour voir ses termes. Les variantes 2 et 3 sont écartées.
+- **Une couleur, partout la même** : bleu = ce cluster, orange = ailleurs. La
+  première colonne de la matrice est bleue, les autres orange. Sur la carte, la
+  ligne ouverte colore ses termes : bleu s'ils sont rangés ici, orange s'ils sont
+  rangés ailleurs. Les disques qui reçoivent au moins 5 % sont cerclés d'orange,
+  avec « reçoit 73 % de ses clics ». Ligne repliée : tous les mots-clés du cluster
+  sont suivis ensemble.
+- **Les pourcentages comptent des clics (ou des impressions), jamais des termes.**
+  David lisait « 73 % des termes ». Chaque case montre donc le pourcentage, et
+  dessous le nombre de clics. Les en-têtes disent « sur 100 clics de ce mot-clé »
+  et « sur 100 clics d'ici ». La ligne ouverte se lit en une phrase : « Sur 2 149
+  clics… 40 ici (1,9 %, 27 termes), 1 563 dans… ».
+- **La lecture de David est confirmée par les faits** : aucun mot-clé n'envoie la
+  moitié de ses clics dans « weihnachtsmarkt in der nähe ». 88,9 % de ses clics
+  arrivent par « weihnachten in bern [Large] », qui n'y met que 1,9 % des siens.
+  Le CTR du cluster est de 3,5 %, contre 17,6 % pour le cluster médian de la
+  campagne ; ce repère est désormais affiché. **La cause (pas de mot-clé ni
+  d'annonce dédiés) n'est pas mesurée** : Pulse montre le fait, il ne
+  l'explique pas.
+- **À trancher** : la vue par défaut au clic sur un cluster (ligne du premier
+  mot-clé ouverte, ou tous les mots-clés). Un mot-clé en correspondance large
+  colore presque toute la carte en orange (437 termes sur 594 pour « weihnachten
+  in bern »).
