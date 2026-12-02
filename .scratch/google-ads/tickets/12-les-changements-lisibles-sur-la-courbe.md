@@ -221,3 +221,33 @@ sur 594 termes.
     clics dans tous les clusters de la campagne.
 - **Le module du dessous est en cours de choix** entre trois présentations : des
   tableaux expliqués, des phrases, ou une matrice « où vit chaque mot-clé ».
+
+### Maquette v6 : la matrice retenue, le signal orange retiré (David, 2026-12-02)
+
+- **David retient la matrice.** Les phrases aident à comprendre, mais il n'en veut
+  pas comme module. Ce qui manquait : savoir si « 80 % » parle des termes ou du
+  mot-clé, ce que veut dire « 2 % », et **voir les termes de recherche** du cluster.
+- **À dire dans le module, une fois pour toutes** : mot-clé → déclenche → terme
+  de recherche → Google le range dans → cluster. Les clics appartiennent toujours
+  aux termes ; un mot-clé n'a que les clics des termes qu'il a déclenchés. C'est
+  Google qui range, par le sens, et Pulse ne juge pas ce rangement.
+- **Le signal « s'écrit plutôt comme un autre cluster » est retiré.** Il se trompait
+  sur l'exemple de David : « adventmarkt in der nähe jetzt geöffnet » est bien
+  rangé par Google dans « weihnachtsmarkt in der nähe », mais le cosinus le
+  rapprochait de « wo hat der weihnachtsmarkt… ». « adventsmarkt in meiner nähe »
+  passait pour proche de « bern » parce qu'il partage le mot « adventsmarkt ». Une
+  mesure d'écriture ne voit pas le sens, et elle contredisait Google.
+- **Une donnée nouvelle est nécessaire** : le lien terme ↔ mot-clé (clics et
+  impressions par couple cluster × terme × mot-clé), lu dans
+  `google_ads_search_terms` sur la fenêtre du cluster. On en compte 1 242 sur la
+  campagne de test. Le format avant / après devra le porter (`termes[]` par
+  mot-clé), sinon on ne peut pas montrer « ce mot-clé a amené ces termes ».
+- **Écart à afficher** : Google compte 46 clics pour « weihnachtsmarkt in der
+  nähe », et Pulse en retrouve 45 terme par terme. On montre les deux, sans en
+  choisir un.
+- **Trois matrices sont proposées** : 1, dépliable (une ligne par mot-clé, un clic
+  déplie ses termes ici et ailleurs) ; 2, les termes du cluster × les mots-clés ;
+  3, des nombres, où une case cliquée affiche ses termes. Il y a une bascule
+  Clics / Impressions. Le choix est en attente.
+- **Ensuite** : le module de comparaison avant / après, qui reprendra la matrice
+  retenue.
