@@ -158,3 +158,17 @@ de mode, le graphe à bulles, le Classement, la liste des termes, et la nouvelle
   clusters, on a ajouté un mot-clé, de nouveaux clusters apparaissent ».
 - **Pulse ne juge pas** un cluster « mauvais » : il montre le CTR et les
   conversions, et David juge.
+
+### Décisions de David (2026-12-02, maquette demandée)
+
+- **Le module Groupes de termes en mode Clusters** montre l'état actuel (90 jours),
+  filtré par campagne, avec **seulement les bulles des clusters et leur nom**. Aucun
+  terme ne s'affiche tant qu'on n'a pas cliqué.
+- **Au clic sur un cluster**, sous son nom : les **mots-clés qui l'alimentent** (la
+  répartition), puis **ses termes de recherche**. On n'affiche pas, dans le graphe,
+  quel terme vient de quel mot-clé : ce serait trop complexe.
+- **L'avant / après se fait sur 1 semaine**, ce qui remplace les 2 semaines prévues
+  plus tôt. C'est aussi le délai minimum : tant que la semaine d'après n'est pas
+  écoulée, la modification est **« en cours »**. Hypothèse : l'avant est montré
+  quand même, avec la date où l'après sera lisible.
+- **Une maquette jetable** avec les vraies données est demandée.
