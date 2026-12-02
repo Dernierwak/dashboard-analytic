@@ -88,3 +88,33 @@ la même campagne et la même fenêtre. Résultat :
   clics (ou les impressions), pas sur le nombre de termes.
 - **Termes sans mot-clé** : ceux qu'on ne retrouve pas, servis par PMax ou masqués
   par Google, ont leur propre ligne, jamais répartie.
+
+### Décisions de David (2026-12-02)
+
+- **Une lecture par jour de modification et par campagne touchée** : 2 semaines
+  avant et 2 semaines après, attachées à cette modification et cliquables. Les
+  doublons entre deux modifications proches sont voulus ; l'écran signale l'autre
+  changement qui tombe dans la fenêtre. Chiffre réel : 173 changements de mots-clés
+  pour 10 couples (jour, campagne), donc 10 lectures.
+- **La part d'un mot-clé dans un cluster** se montre en clics et en impressions. Le
+  **CTR** s'affiche à côté de chaque mot-clé, jamais comme une part : il ne
+  s'additionne pas.
+- **Conversions** : on écrit « toutes conversions confondues » dans le module. Le
+  choix de la conversion est un autre chantier (ticket 13).
+- **Nom des parties du module Groupes de termes** : le graphe à bulles, le
+  Classement, la liste des termes. Le bloc « les mots-clés qui alimentent ce
+  cluster » s'ouvre au clic sur un cluster.
+
+### Ce qui déclenche une lecture : faits vérifiés (2026-12-02)
+
+David voulait : les ajouts, les négatifs et les changements de type (Large,
+Expression, Exacte).
+- **Le changement de type** apparaît chez Google comme une **suppression suivie
+  d'un ajout** (exemple réel : « webcams bern » supprimé, puis « "webcams bern" »
+  ajouté). Il faut donc compter les suppressions : 136 ajouts et 37 suppressions
+  en base.
+- **Les négatifs sont mal récoltés** : 0 en base. Dans `changes.py`, branche
+  `AD_GROUP_CRITERION`, un négatif de groupe d'annonces s'écrit « a été ajouté »
+  sans dire qu'il est négatif. Les négatifs de campagne (`CAMPAIGN_CRITERION`) et
+  les listes partagées ne sont pas lus. À vérifier dans la doc de `change_event`
+  v26 : quels types de ressource sont couverts.
