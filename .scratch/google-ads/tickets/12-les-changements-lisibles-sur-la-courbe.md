@@ -118,3 +118,31 @@ Expression, Exacte).
   sans dire qu'il est négatif. Les négatifs de campagne (`CAMPAIGN_CRITERION`) et
   les listes partagées ne sont pas lus. À vérifier dans la doc de `change_event`
   v26 : quels types de ressource sont couverts.
+
+### Décisions de David (2026-12-02, suite)
+
+- **Déclencheurs validés** : l'ajout, la suppression (qui couvre le changement de
+  type), la pause ou la réactivation, et le négatif ajouté ou retiré, quel que soit
+  le niveau. Les enchères, les budgets et les statuts de campagne restent dehors.
+- **Réparer la récolte des négatifs EN PREMIER**, avant l'avant / après.
+- **Les lectures sont gardées sans limite de durée** ; à revoir si la table dépasse
+  100 Mo.
+
+### Format proposé (en attente de validation)
+
+Une ligne par (jour de modification, campagne) :
+- `changements` : la liste de ce jour-là (quoi, mot-clé, type, niveau) ;
+- `avant` et `apres` : chacun avec ses dates `du` et `au` (le jour même est
+  exclu), et ses `clusters` = [{id, nom, impressions, clics, conversions,
+  termes: [{terme, impressions, clics, conversions}]}].
+
+Ce qu'on ne fait pas :
+- **On ne stocke pas la répartition par mot-clé** : elle se calcule à l'affichage,
+  depuis les termes et `google_ads_search_terms`, sans copie qui puisse diverger.
+- **Pas de série par jour côté clusters** : Google refuse `segments.date` dans le
+  SELECT, sauf avec un cluster par requête. Le côté mots-clés et termes, lui, a
+  déjà ses jours.
+
+Noms donnés à David pour les parties du module Groupes de termes : le sélecteur
+de mode, le graphe à bulles, le Classement, la liste des termes, et la nouvelle
+**répartition par mot-clé** (une barre à 100 %).
