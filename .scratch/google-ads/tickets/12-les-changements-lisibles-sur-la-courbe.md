@@ -146,3 +146,15 @@ Ce qu'on ne fait pas :
 Noms donnés à David pour les parties du module Groupes de termes : le sélecteur
 de mode, le graphe à bulles, le Classement, la liste des termes, et la nouvelle
 **répartition par mot-clé** (une barre à 100 %).
+
+### Décisions de David (2026-12-02, fin du tour)
+
+- **Format validé.**
+- **Pas de nouvelle courbe** : la courbe, c'est la Tendance en haut de page (la
+  campagne qui s'améliore, et le point orange du changement). Un clic sur le point
+  ouvre les clusters avant et après.
+- **La comparaison se fait dans la métrique regardée** (clics ou impressions). On
+  y lit le nouveau, le disparu, la hausse et la baisse : « avant on avait ces
+  clusters, on a ajouté un mot-clé, de nouveaux clusters apparaissent ».
+- **Pulse ne juge pas** un cluster « mauvais » : il montre le CTR et les
+  conversions, et David juge.
