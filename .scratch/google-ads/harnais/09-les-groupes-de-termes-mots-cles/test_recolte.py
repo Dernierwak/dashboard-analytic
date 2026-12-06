@@ -256,6 +256,8 @@ sync.actions_conversion.recuperer = lambda acces: ([], None)
 sync.conversions_par_action.recuperer = lambda acces, f: ([], [])
 sync.groupes_elements.recuperer = lambda acces, f: ([], [])
 sync.clusters_termes.recuperer = lambda acces, f: ([], [])  # étape du ticket 10
+sync.mots_cles.recuperer = lambda acces, f: ([], [])  # étape du ticket 14
+sync.fetch_google_keywords_latest_date = lambda sb, uid: None  # étape du ticket 14
 sync.contenu_annonces.recuperer = lambda acces, f: ([], [])  # étape du ticket 08
 sync.fetch_google_ad_contents_latest_date = lambda sb, uid: None  # étape du ticket 08
 for nom in ("fetch_google_ads_latest_date", "fetch_google_ads_ad_insights_latest_date",
