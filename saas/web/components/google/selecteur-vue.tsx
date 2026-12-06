@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienGardeEtat } from "@/components/google/lien-garde-etat";
 import { Icone } from "@/components/meta/elements";
 import { ICONE_VUE, ID_SELECTEUR_VUE, PastilleEcart } from "@/components/google/elements";
 import { METRIQUES, VUES, formaterValeur, type CarteVue, type Vue } from "@/lib/google/lecture";
@@ -25,10 +25,11 @@ export function SelecteurVue({ cartes, vue, params }: { cartes: CarteVue[]; vue:
         {cartes.map((c) => {
           const actif = c.vue === vue;
           return (
-            <Link
+            // Changer de vue garde le cluster choisi et le mot-clé ouvert des
+            // Groupes de termes : leurs colonnes suivent la vue (ticket 17).
+            <LienGardeEtat
               key={c.vue}
               href={lienGoogle(params, { vue: c.vue, ...METRIQUES_DE_LA_VUE })}
-              scroll={false}
               aria-current={actif ? "page" : undefined}
               className={`group min-w-0 rounded-2xl p-5 transition-all duration-200 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
                 actif
@@ -53,7 +54,7 @@ export function SelecteurVue({ cartes, vue, params }: { cartes: CarteVue[]; vue:
                 <span className={`min-w-0 text-[12.5px] ${actif ? "text-white/60" : "text-muted"}`}>{METRIQUES[c.metrique].nom.toLowerCase()}</span>
                 <span className="ml-auto"><PastilleEcart m={c.metrique} e={c.ecart} sombre={actif} /></span>
               </div>
-            </Link>
+            </LienGardeEtat>
           );
         })}
       </nav>

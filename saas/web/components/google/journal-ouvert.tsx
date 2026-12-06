@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { PanneauLateral } from "@/components/meta/panneau";
 import { enFrancais } from "@/lib/jour-de-travail";
-import { avecGrappe, PARAM_GRAPPE } from "@/lib/google/termes";
+import { gardeEtatNavigateur } from "@/lib/google/termes";
 import { jourOuvertDe, panneauDe, type ChangementGoogle, type CarteChangement, type NoeudCampagne } from "@/lib/google/changements";
 import type { Campagne, Periode } from "@/lib/google/lecture";
 
@@ -53,8 +53,8 @@ export function JournalOuvert({
     <PanneauLateral
       titre={enFrancais(new Date(`${jour}T00:00:00Z`))}
       sousTitre={<span className="min-w-0 truncate">{changements(total)} sur {sujet}</span>}
-      // Fermer le jour garde la grappe choisie, que le serveur ne connaît pas.
-      fermeture={avecGrappe(fermeture, url.get(PARAM_GRAPPE))}
+      // Fermer le jour garde l'état des Groupes de termes, que le serveur ne connaît pas.
+      fermeture={gardeEtatNavigateur(fermeture, url)}
       surPlace
     >
       {total === 0 && <p className="mt-2 text-[14px] text-muted">Google Ads ne déclare aucun changement sur {sujet} ce jour-là.</p>}

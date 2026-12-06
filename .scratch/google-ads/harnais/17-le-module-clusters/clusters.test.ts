@@ -25,7 +25,8 @@ import {
   vueEnsemble,
   type ModuleClusters,
 } from "@/lib/google/clusters";
-import type { LigneClusterGoogle, LigneTermeGoogle } from "@/lib/google/termes";
+import { sansEtatNavigateur } from "@/lib/google/liens";
+import { gardeEtatNavigateur, type LigneClusterGoogle, type LigneTermeGoogle } from "@/lib/google/termes";
 
 const AUJOURDHUI = "2026-10-05";
 const DEBUT = "2026-07-07";
@@ -270,6 +271,20 @@ test("un mot-clé déplié : une ligne par cluster, termes, part et chiffres", (
     d[0].termes.map((t) => t.terme),
     ["vélo lausanne", "vélo gratuit"]
   );
+});
+
+// ── L'état dans l'URL ────────────────────────────────────────────────────────
+
+test("le serveur ne voit ni le cluster choisi, ni le mot-clé ouvert, ni le cluster déplié", () => {
+  assert.deepEqual(sansEtatNavigateur({ vue: "trafic", gm: "clusters", gg: "11", gk: BROAD, gl: "12", jour: "2026-09-01" }), { vue: "trafic", gm: "clusters" });
+});
+
+test("un lien écrit par le serveur garde l'état du navigateur, et seulement lui", () => {
+  const url = new URLSearchParams({ gg: "11", gk: BROAD, autre: "x" });
+  const href = gardeEtatNavigateur("/google?vue=trafic#groupes", url);
+  const q = new URLSearchParams(href.split("?")[1].split("#")[0]);
+  assert.deepEqual([q.get("vue"), q.get("gg"), q.get("gk"), q.get("gl"), q.get("autre")], ["trafic", "11", BROAD, null, null]);
+  assert.ok(href.endsWith("#groupes"));
 });
 
 // ── Les noms et les couleurs ─────────────────────────────────────────────────

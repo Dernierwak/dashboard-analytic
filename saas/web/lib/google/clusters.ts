@@ -31,13 +31,11 @@ import { dernierPassage, type LigneClusterGoogle, type LigneTermeGoogle } from "
 
 // ── Ce que l'URL porte ───────────────────────────────────────────────────────
 //
-// Le cluster choisi (`gg`, `PARAM_GRAPPE` de `termes.ts`), le mot-clé ouvert
-// (`gk`) et le cluster déplié sous lui dans la vue d'ensemble (`gl`) : tenus
+// Le cluster choisi (`gg`), le mot-clé ouvert (`gk`) et le cluster déplié sous
+// lui dans la vue d'ensemble (`gl`) — `PARAMS_NAVIGATEUR` de `termes.ts` : tenus
 // par le navigateur, changés sans relire la page — le module a déjà tous les
 // liens. La vue est celle de la page (`vue`, le Sélecteur).
 
-export const PARAM_MOT_CLE = "gk";
-export const PARAM_DEPLIE = "gl";
 
 // ── Les lignes ───────────────────────────────────────────────────────────────
 
