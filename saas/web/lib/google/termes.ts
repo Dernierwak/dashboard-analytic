@@ -352,7 +352,7 @@ function grappesClusters(lignes: LigneClusterGoogle[], taille: Taille): Omit<Gra
 
 /** Les lignes du niveau affiché, de son dernier passage seulement : un cluster
  *  absent du dernier passage garde en base sa ligne et son ancienne fenêtre. */
-function dernierPassage(clusters: LigneClusterGoogle[], niveau: string): { lignes: LigneClusterGoogle[]; fenetre: { debut: string; fin: string } | null } {
+export function dernierPassage(clusters: LigneClusterGoogle[], niveau: string): { lignes: LigneClusterGoogle[]; fenetre: { debut: string; fin: string } | null } {
   const du = clusters.filter((l) => l.campagneId === niveau);
   if (du.length === 0) return { lignes: [], fenetre: null };
   const fin = du.reduce((m, l) => (l.fin > m ? l.fin : m), du[0].fin);
