@@ -35,3 +35,9 @@ next-env.d.ts
 # L'essai du fetch (`saas/data/fetch_data/cockpit/check_data_collection.py`) écrit ici des DONNÉES CLIENT
 # lues chez Meta et Google. Le dépôt est public : elles ne le quittent jamais.
 .essais/
+
+# Données client réelles (mesures, noms de campagnes, termes) : jamais dans le dépôt public
+.scratch/prive/
+
+# Fichiers locaux de la CLI Supabase (version, projet lié) : jamais dans le dépôt public
+supabase/.temp/

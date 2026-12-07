@@ -81,6 +81,44 @@ fait remarquer qu'il fallait l'augmenter.
 _Avoid_: Ad set, ad group, adset — le nom de la régie ne s'affiche pas ; il ne
 survit que dans les colonnes techniques (`adset_name`, `ad_group_name`).
 
+**Groupe d'éléments** :
+Ce qu'a une campagne PMax à la place des Groupes d'annonces : un lot de titres,
+d'images et de vidéos que Google assemble lui-même en annonces. Un Groupe
+d'éléments a ses propres chiffres, mais **aucune Annonce sous lui** : Google ne
+rend aucune performance par annonce pour PMax. Au Tableau, une campagne PMax se
+déplie donc en Groupes d'éléments, et pas plus bas.
+_Avoid_: Groupe d'annonces pour PMax — ce n'en est pas un, et l'écrire laisse
+chercher des annonces qui n'existent pas ; asset group ; « éléments » seul, qui
+désigne les titres et les images eux-mêmes.
+
+**Élément** :
+Un titre, une description, une image ou une vidéo dont Google compose ses
+annonces. Une Annonce Search est faite de plusieurs titres et descriptions que
+Google combine à chaque affichage. Un Élément a ses propres chiffres, mais
+**ceux des Éléments d'une Annonce ne s'additionnent pas** pour redonner
+l'Annonce : ils sont servis ensemble.
+_Avoid_: Asset, élément créatif — l'anglais ne s'affiche pas.
+
+**Mot-clé** :
+Ce que l'annonceur déclare dans un Groupe d'annonces Search pour dire sur
+quelles recherches il veut apparaître. C'est **sa** décision.
+_Avoid_: Requête, recherche — c'est ce que tape l'internaute, voir Terme de
+recherche.
+
+**Terme de recherche** :
+Ce que l'internaute a réellement tapé, et qui a déclenché une annonce par
+l'un des Mots-clés. Un Mot-clé attrape souvent beaucoup de Termes différents ;
+le Terme au texte identique au Mot-clé n'en est qu'un.
+_Avoid_: Mot-clé — confondre les deux efface précisément ce que l'Analyse
+Search montre ; requête.
+
+**Catégorie de termes** :
+Un groupe de Termes de recherche que **Google** forme lui-même, par
+intention. Pulse la reprend telle quelle et ne la recompose pas ; Google ne
+garantit pas qu'elle reste la même d'une semaine à l'autre.
+_Avoid_: Thème — le thème est retiré du produit et désignait un regroupement
+de campagnes.
+
 **Vues par personne** :
 Combien de fois la même personne a revu une Annonce sur la semaine. Pulse
 n'affiche **jamais** ce nombre tel quel : il affiche un **minimum** (« au moins
@@ -166,6 +204,40 @@ Le **Panneau latéral** n'a pas de place : il s'ouvre depuis un module, pour lir
 le contenu d'une annonce ou les changements d'un jour.
 _Avoid_: Section, bloc, widget ; « Vue d'ensemble » pour la Tendance — le mot
 « vue » désigne déjà Notoriété / Trafic / Conversion.
+
+**Objectif de campagne** :
+Ce que l'utilisateur déclare qu'une campagne doit faire : Notoriété, Trafic ou
+Conversion. Il le pose une fois par campagne. Quand on fixe cette campagne pour
+l'analyser, l'objectif règle la **vue** de départ, et l'écran dit pourquoi
+(« campagne de notoriété ») ; la vue peut ensuite changer. Google ne le donne
+pas : Pulse ne le devine jamais.
+_Avoid_: « vue » pour l'objectif — la vue est la lentille du moment, l'objectif
+une propriété de la campagne.
+
+**Rôle du mot-clé** :
+Ce que l'utilisateur attend d'un mot-clé : **Conversion** (amener des
+conversions), **Trafic** (amener des visites), **Exploration** (découvrir de
+nouveaux clusters, sa dilution est voulue), **Marque** (protéger le nom de la
+marque) ou **Test** (ajouté récemment, à évaluer). Un seul par mot-clé, posé par
+l'utilisateur, jamais deviné ; « sans rôle » tant que personne ne l'a posé.
+_Avoid_: « étiquette » (déjà le nom d'une annonce), « label ».
+
+**Type de campagne** :
+La sorte de campagne Google Ads, telle que Google la déclare : Search, PMax,
+Display, Vidéo, Demand Gen. Une campagne a un seul type, qui ne change pas. Sur la page
+Google, le type **filtre** (on ne regarde que les campagnes d'un type) ; il ne
+remplace pas la vue, qui **reconfigure** (Notoriété, Trafic ou Conversion).
+« Vidéo » (les campagnes vidéo, le YouTube payant), **le nom que Google Ads
+donne à ce type**, et pas « YouTube » — YouTube est un
+réseau, que PMax et d'autres types servent aussi : la vidéo que diffuse PMax
+reste à PMax, et l'écrire laisserait croire que tout YouTube est là.
+**YouTube**, seul, désigne la chaîne organique d'un client, qui n'a aucun
+contenu payant.
+Tout type hors de ces cinq (Shopping, App, Local, Hotel…) se
+range sous **Autres types** : une seule entrée du filtre, jamais sortie des
+totaux, et chaque campagne y garde son vrai type au Tableau.
+_Avoid_: Format — sur Instagram il désigne Reel / Carrousel, chez Google le
+format d'une annonce ; canal — il désigne une plateforme ; YouTube pour le type.
 
 **Mesure prise** :
 Un chiffre **enregistré à une date**, et qui ne rétroagit pas — même quand on

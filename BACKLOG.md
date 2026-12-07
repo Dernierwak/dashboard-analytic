@@ -415,3 +415,106 @@ Rien ici n'est abandonné : c'est ce qu'on reprend quand la base est propre.
   paramètres de `lienMeta`, la période glissante des raccourcis Meta) et le
   composant sous le Bandeau Meta. Demande de David (2026-12-01) : « une fois
   qu'on a fait nos filtres, on peut les garder ».
+
+## Relevé en chemin le 2026-11-10 (ticket `.scratch/google-ads/issues/05`)
+
+- **Choisir la conversion affichée sur la page Google.** La première version
+  montre la colonne « Conversions » de Google seule ; David veut pouvoir
+  choisir ensuite entre « Conversions », « Toutes les conv. »
+  (`all_conversions`) et « Conv. après affichage » (`view_through_conversions`).
+  Les trois sont récoltées dès la première version, dans la même requête : il
+  ne restera que l'écran à construire, et le libellé à aligner sur Google.
+
+## Relevé en chemin le 2026-11-10 (ticket `.scratch/google-ads/issues/06`)
+
+- **Détailler les autres types Google au niveau des quatre types nommés.**
+  Shopping (le détail par produit), App (les installations), Local (les visites
+  en magasin), Hotel, Demand Gen : la première version les range sous
+  « Autres types » avec le seul socle commun. David veut qu'ils aient un jour
+  **autant de détail** que Search, PMax, Display et Vidéo — à reprendre dès
+  qu'un compte réel y dépense (aucun au relevé du 2026-11-10, ticket 03). Leur
+  dépense n'a jamais quitté les totaux.
+
+## Relevé en chemin le 2026-11-10 (ticket `.scratch/google-ads/issues/07`)
+
+- **Une page YouTube organique.** La chaîne YouTube d'un client — abonnés,
+  vues, vidéos publiées —, sur sa propre page, comme Instagram : aucun
+  contenu payant. Les annonces vidéo restent sous Google Ads, type « Vidéo ».
+  David : « YouTube, il faudra aussi l'avoir en organique ».
+
+## Relevé en chemin le 2026-11-10 (ticket `.scratch/google-ads/issues/08`)
+
+- **L'analyse propre à chaque type de campagne Google**, un type à la fois.
+  David : « l'explication par type, on la met de côté, on va devoir la faire
+  une par une ». Search : mots-clés et termes de recherche ; PMax : audiences
+  (mesurabilité à vérifier dans l'API, sinon groupes d'éléments et réseaux) ;
+  Display : les emplacements qui amènent le plus de trafic ; Vidéo : vues,
+  taux de vue, CPV et la courbe des quartiles (« où le public décroche »),
+  « au même niveau » que les autres. Une première forme — la Comparaison qui
+  compare les éléments propres au type filtré — a été maquettée puis écartée
+  (`.scratch/google-ads/issues/08`).
+  - _Vérifié par l'essai réel le 2026-11-10 (`.scratch/google-ads/issues/10`)_ :
+    **PMax par audience n'est pas mesurable** — les signaux d'audience
+    (`asset_group_signal`) rejettent toute métrique ; PMax se lit par groupe
+    d'éléments et par réseau (`segments.ad_network_type`). Les emplacements
+    Display rendent impressions, clics et coût, ceux de PMax les impressions
+    seules. Quartiles : rendus sur Vidéo et Display, absents sur PMax.
+    Volumes sur 90 jours, compte principal : 20 800 lignes élément PMax ×
+    jour, 8 400 mot-clé × jour, 8 700 termes.
+  - _2026-11-11_ : **Search sort d'ici** — son Analyse (mots-clés, termes de
+    recherche, mots récurrents) entre dans la carte `google-ads` (tickets 17
+    et 18). David : « on est censé le faire maintenant ». PMax, Display et
+    Vidéo restent ici.
+
+## Relevé en chemin le 2026-11-10 (ticket `.scratch/google-ads/issues/12`)
+
+- **Ouvrir un Groupe d'éléments PMax dans le Panneau latéral** — ses titres,
+  descriptions, images et vidéos. Écarté de la première page Google : comme
+  chez Meta, seul « Lire » sur une annonce ouvre le panneau, et un Groupe
+  d'éléments n'est pas une annonce. David : « pour l'instant, les panneaux,
+  on va pas aller plus en détail ». À reprendre avec l'analyse PMax
+  ci-dessus — les éléments y ont leurs chiffres (`asset_group_asset`).
+
+## Relevé en chemin le 2026-11-11 (ticket `.scratch/google-ads/issues/18`)
+
+- **Choisir librement les deux axes du nuage de l'Analyse Search.** La
+  première version n'a que trois préréglages, ceux du Sélecteur de vue
+  (Notoriété, Trafic, Conversion). David hésitait entre « un simple déjà » et
+  « le fait qu'on peut choisir » ; on commence par le simple.
+- **Le choix des actions de conversion sur toute la page Google** (cartes,
+  Tendance, Comparaison), et pas seulement dans l'Analyse Search où il existe
+  dès la première version. Rejoint l'entrée du 2026-11-10 (choisir la
+  conversion affichée) et la même entrée côté Meta.
+- **Grouper les termes de recherche par mot récurrent, fait par Pulse**
+  (« gratuit » : nombre de termes, coût, conversions ; mots du mot-clé et mots
+  de liaison FR/DE/EN écartés). En attente : on part sur les catégories de
+  Google ; il revient si l'essai réel (`.scratch/google-ads/issues/19`)
+  montre qu'elles ne font pas ressortir un tel mot.
+
+## Relevé en chemin le 2026-11-11 (ticket `.scratch/google-ads/issues/20`, idée de David pendant la maquette)
+
+- **Un nuage des meilleurs mots-clés, filtrable par campagne**, dans la
+  section Search de l'Analyse. Aujourd'hui le nuage Performance descend des
+  campagnes aux éléments sans niveau « mots-clés », et seul l'onglet Étendue
+  montre un point par mot-clé. La donnée existe par jour
+  (`keyword_view`, ticket 17). Point ouvert : « meilleurs » selon quoi —
+  Pulse ne classe pas (`CLAUDE.md` §1), donc le nuage montre tous les
+  mots-clés de la vue, et le filtre campagne (ou groupe d'annonces) les
+  resserre.
+- **Une carte des termes de recherche reliés à leur catégorie, façon
+  Obsidian.** Un nœud par catégorie de termes de Google, ses termes reliés
+  autour, une couleur par catégorie, la taille selon les clics : on voit d'un
+  coup d'œil quelles catégories pèsent le plus. Filtrable par campagne, ou
+  par groupe d'annonces si Google le permet. « Juste des couleurs », un
+  écran joli à lire, sans jugement. À faire **après** la première Analyse
+  Search. Ce que l'essai réel (`.scratch/google-ads/issues/19`) en dit déjà :
+  - **par campagne : oui**, vérifié (`campaign_search_term_insight`, une
+    campagne par requête) ; par groupe d'annonces : écrit dans la doc
+    (ticket 18), **pas essayé** ;
+  - les termes d'une catégorie se lisent, mais **une requête par
+    catégorie** (≈ 960 catégories sur 90 jours pour le compte A) : à
+    récolter pour les catégories qui pèsent, pas toutes ;
+  - une catégorie ne liste qu'une partie de ses termes (termes masqués), et
+    la catégorie fourre-tout (≈ 16 % des clics) n'en liste aucun : la carte
+    le dit, elle ne fabrique pas les liens manquants (`CLAUDE.md` §7) ;
+  - pas de coût par catégorie ; un même sujet y apparaît une fois par langue.

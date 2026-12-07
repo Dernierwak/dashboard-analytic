@@ -127,6 +127,15 @@ secrets GitHub Actions (`saas/data/fetch_data/`, voir `.github/workflows/weekly-
 ou dans l'interface Vercel, par David lui-même. Un message d'erreur nomme la
 **variable**, jamais sa valeur.
 
+**Aucune donnée client dans le dépôt.** Il est public. Ni nom de campagne, ni
+terme de recherche, ni mot-clé, ni chiffre rattaché à un client, ni identifiant
+de compte ou de campagne, dans un fichier suivi, un commentaire, un message de
+commit ou une PR. Un ticket qui a besoin d'un exemple écrit « campagne A » et
+des termes fictifs ; les mesures réelles vont dans `.scratch/prive/` (ignoré par
+git), les maquettes sur données réelles restent hors du dépôt. Relire
+`git status` et le diff avant chaque commit. (Données client poussées sur une
+branche le 2026-12-01, retirées le 2026-12-07.)
+
 **Les jetons OAuth de `connected_accounts` ne sont jamais partagés** avec un
 membre invité. Une personne invitée voit les chiffres, jamais de quoi aller les
 chercher.
