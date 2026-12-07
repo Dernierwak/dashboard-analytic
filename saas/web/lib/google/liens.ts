@@ -11,7 +11,7 @@
 // cartes de vue sont des liens), par le client (le Bandeau) et par le harnais.
 
 import { VUE_PAR_DEFAUT } from "./lecture";
-import { PARAM_GRAPPE } from "./termes";
+import { PARAMS_NAVIGATEUR } from "./termes";
 
 export const CHEMIN_GOOGLE = "/google";
 
@@ -50,12 +50,13 @@ export function sansJour(params: Params): Params {
 }
 
 /** Les paramètres d'un rendu serveur sans RIEN de ce que le navigateur tient
- *  seul : le jour ouvert et la grappe choisie des Groupes de termes (`gg`,
- *  `lib/google/termes.ts`), changés tous deux sans relire la page — même
+ *  seul : le jour ouvert, la grappe choisie des Groupes de termes (`gg`) et,
+ *  dans le module Clusters, le mot-clé ouvert et le cluster déplié (`gk`,
+ *  `gl`, `PARAMS_NAVIGATEUR` de `lib/google/termes.ts`), changés sans relire la page — même
  *  piège que `sansJour`. Ce que la page donne à ses liens. */
 export function sansEtatNavigateur(params: Params): Params {
-  const { [PARAM_GRAPPE]: _grappe, ...reste } = sansJour(params);
-  return reste;
+  const reste = sansJour(params);
+  return Object.fromEntries(Object.entries(reste).filter(([k]) => !PARAMS_NAVIGATEUR.includes(k)));
 }
 
 /** `null` dans le patch retire le paramètre ; une liste l'écrit répété. */

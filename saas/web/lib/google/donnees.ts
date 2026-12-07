@@ -10,6 +10,7 @@ import { contenuPage, decaler, lireToutesLesPages, periodeDe, type ContenuPage, 
 import { tableauDe, type LigneAnnonceGoogle, type LigneGroupeElementsGoogle, type Tableau } from "@/lib/google/tableau";
 import { groupesDeTermes, type CommandesGroupes, type GroupesDeTermes, type LigneClusterGoogle, type LigneTermeGoogle } from "@/lib/google/termes";
 import type { Repartition } from "@/lib/google/valeur";
+import { moduleClusters, type ModuleClusters } from "@/lib/google/clusters";
 
 // ── CE QUE LA PAGE GOOGLE LIT DANS SUPABASE ──────────────────────────────────
 //
@@ -38,6 +39,9 @@ export type DonneesGoogle = ContenuPage & {
   debutJournal: string | null;
   /** Le module Groupes de termes (`lib/google/termes.ts`). */
   groupes: GroupesDeTermes;
+  /** Le module Clusters (`lib/google/clusters.ts`), en mode Clusters
+   *  seulement ; `null` dans l'autre mode. */
+  clusters: ModuleClusters | null;
   /** L'annonce ouverte par « Lire » (`annonce` dans l'URL), si elle a des
    *  chiffres dans la sélection ; `null` sinon — rien ne s'ouvre. */
   annonce: AnnonceLue | null;
@@ -318,6 +322,38 @@ function versLigneCluster(r: LigneBaseCluster): LigneClusterGoogle {
   };
 }
 
+/** Les termes d'UNE campagne sur la fenêtre de ses clusters, sans le jour en
+ *  cours (`CLAUDE.md` §7) : le module Clusters les joint aux termes que
+ *  Google liste (ticket 17). La fenêtre est de 90 jours, plus large que la
+ *  période du Bandeau : d'où cette lecture à part. Paginée (`CLAUDE.md` §8).
+ *  En cas d'échec : `null`, le module le dit. */
+async function lireTermesFenetre(
+  supabase: ReturnType<typeof createClient>,
+  uid: string,
+  campagne: string,
+  fenetre: { debut: string; fin: string },
+  aujourdhui: string
+): Promise<LigneTermeGoogle[] | null> {
+  try {
+    const lignes = await lireToutesLesPages<LigneBaseTerme>((de, a) =>
+      supabase
+        .from("google_ads_search_terms")
+        .select(COLONNES_TERMES)
+        .eq("user_id", uid)
+        .eq("campaign_id", campagne)
+        .gte("date_start", fenetre.debut)
+        .lte("date_start", fenetre.fin)
+        .lt("date_start", aujourdhui)
+        .order("date_start", { ascending: true })
+        .order("id", { ascending: true })
+        .range(de, a)
+    );
+    return lignes.map(versLigneTerme);
+  } catch {
+    return null;
+  }
+}
+
 /** En cas d'échec (section 3septies pas encore jouée, par exemple) : `null`,
  *  le module le dit et la page ne lève pas. */
 async function lireClusters(supabase: ReturnType<typeof createClient>, uid: string): Promise<LigneClusterGoogle[] | null> {
@@ -545,6 +581,18 @@ export async function getDonneesGoogle(
     campagne: c.campagne ?? null,
   });
   const annonce = ouverte && (await lireAnnonce(supabase, uid, ouverte));
+  const groupes = groupesDeTermes(
+    { ...termes, clusters, insights: lignes, campagnes: contenu.campagnes, periode: contenu.periode, aujourdhui: ctx.aujourdhui },
+    { ...g, campagne: c.campagne }
+  );
+  // Le module Clusters a besoin de la campagne que le module a résolue (`gc`
+  // ou le Bandeau) et de la fenêtre de ses clusters : sa lecture vient après.
+  let moduleDesClusters: ModuleClusters | null = null;
+  if (groupes.etat === "lu" && groupes.mode === "clusters" && !groupes.campagneInconnue) {
+    const termesFenetre =
+      groupes.campagne && groupes.fenetre ? await lireTermesFenetre(supabase, uid, groupes.campagne, groupes.fenetre, ctx.aujourdhui) : [];
+    moduleDesClusters = moduleClusters({ clusters, termes: termesFenetre, campagne: groupes.campagne, aujourdhui: ctx.aujourdhui });
+  }
   return {
     ...contenu,
     tableau: tableauDe(lignes, annonces, c, ctx, repartition, groupesElements),
@@ -553,10 +601,8 @@ export async function getDonneesGoogle(
     muet,
     journal,
     debutJournal,
-    groupes: groupesDeTermes(
-      { ...termes, clusters, insights: lignes, campagnes: contenu.campagnes, periode: contenu.periode, aujourdhui: ctx.aujourdhui },
-      { ...g, campagne: c.campagne }
-    ),
+    groupes,
+    clusters: moduleDesClusters,
     annonce,
   };
 }

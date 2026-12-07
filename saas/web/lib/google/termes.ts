@@ -352,7 +352,7 @@ function grappesClusters(lignes: LigneClusterGoogle[], taille: Taille): Omit<Gra
 
 /** Les lignes du niveau affiché, de son dernier passage seulement : un cluster
  *  absent du dernier passage garde en base sa ligne et son ancienne fenêtre. */
-function dernierPassage(clusters: LigneClusterGoogle[], niveau: string): { lignes: LigneClusterGoogle[]; fenetre: { debut: string; fin: string } | null } {
+export function dernierPassage(clusters: LigneClusterGoogle[], niveau: string): { lignes: LigneClusterGoogle[]; fenetre: { debut: string; fin: string } | null } {
   const du = clusters.filter((l) => l.campagneId === niveau);
   if (du.length === 0) return { lignes: [], fenetre: null };
   const fin = du.reduce((m, l) => (l.fin > m ? l.fin : m), du[0].fin);
@@ -583,13 +583,35 @@ export function basculerGrappe(courante: string | null, id: string): string | nu
  *  lien énumère ce qu'il change (`CLAUDE.md` §8), y compris le jour ouvert,
  *  que seul le navigateur connaît. */
 export function avecGrappe(href: string, gg: string | null): string {
+  return avecParams(href, { [PARAM_GRAPPE]: gg });
+}
+
+/** Le module Clusters (ticket 17, `clusters.ts`) tient deux autres clés dans
+ *  le navigateur, comme `gg` : le mot-clé ouvert et le cluster déplié sous
+ *  lui dans la vue d'ensemble. */
+export const PARAM_MOT_CLE = "gk";
+export const PARAM_DEPLIE = "gl";
+/** Tout ce que le navigateur tient seul dans l'URL du module. */
+export const PARAMS_NAVIGATEUR = [PARAM_GRAPPE, PARAM_MOT_CLE, PARAM_DEPLIE];
+
+/** `href` avec le patch posé (`null` retire la clé), tout le reste intact. */
+export function avecParams(href: string, patch: Record<string, string | null>): string {
   const [avantAncre, ancre] = href.split("#", 2);
   const [chemin, recherche = ""] = avantAncre.split("?", 2);
   const q = new URLSearchParams(recherche);
-  if (gg) q.set(PARAM_GRAPPE, gg);
-  else q.delete(PARAM_GRAPPE);
+  for (const [k, v] of Object.entries(patch)) {
+    if (v) q.set(k, v);
+    else q.delete(k);
+  }
   const s = q.toString();
   return `${chemin}${s ? `?${s}` : ""}${ancre !== undefined ? `#${ancre}` : ""}`;
+}
+
+/** Un lien écrit par le serveur, avec l'état que seul le navigateur connaît
+ *  (`PARAMS_NAVIGATEUR`, lus dans son URL) : le serveur ne l'a pas
+ *  (`sansEtatNavigateur`, `liens.ts`), et le lien ne doit pas le perdre. */
+export function gardeEtatNavigateur(href: string, url: URLSearchParams): string {
+  return avecParams(href, Object.fromEntries(PARAMS_NAVIGATEUR.map((k) => [k, url.get(k)])));
 }
 
 /** La part d'une grappe dans la mesure de TOUTES les grappes (pas seulement

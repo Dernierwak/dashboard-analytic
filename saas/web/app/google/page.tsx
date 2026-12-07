@@ -10,9 +10,11 @@
 // réglages de la Comparaison (`type`, `niveau`, `m1`, `m2`, `comparer`),
 // le jour ouvert dans le Panneau latéral (`jour`) ou l'annonce lue
 // (`annonce`) (`lib/google/liens.ts`), et le mode, la campagne et la taille des Groupes
-// de termes (`gm`, `gc`, `gt`, `gr`, `lib/google/termes.ts`). Le jour et la
-// grappe choisie (`gg`) sont tenus par le navigateur, qui les change sans
-// relire la page (`components/google/journal-ouvert.tsx`, `groupes-graphe.tsx`). Le calcul est dans
+// de termes (`gm`, `gc`, `gt`, `gr`, `lib/google/termes.ts`). Le jour, la
+// grappe choisie (`gg`), le mot-clé ouvert et le cluster déplié du module
+// Clusters (`gk`, `gl`) sont tenus par le navigateur, qui les change sans
+// relire la page (`components/google/journal-ouvert.tsx`, `groupes-liste.tsx`,
+// `module-clusters.tsx`). Le calcul est dans
 // `lib/google/lecture.ts`, `lib/google/changements.ts` et
 // `lib/google/tableau.ts` (le Tableau détaillé), `lib/google/comparaison.ts`
 // (la Comparaison), `lib/google/termes.ts` (les Groupes de termes),
@@ -122,7 +124,7 @@ export default async function GooglePage({ searchParams: brutes }: { searchParam
             grosses métriques et la tendance, puis quelle campagne marche le
             mieux, puis ce que les gens ont cherché — et le détail campagne par
             campagne, annonce par annonce, tout en bas. */}
-        <GroupesDeTermes groupes={google.groupes} params={searchParams} />
+        <GroupesDeTermes groupes={google.groupes} clusters={google.clusters} vue={google.vue} params={searchParams} />
         <TableauDetaille tableau={google.tableau} />
       </div>
 
