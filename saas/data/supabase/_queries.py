@@ -82,6 +82,17 @@ def fetch_compte_pub_meta_choisi(supabase: Client, connexion_id) -> str | None:
     return ((r.data or [{}])[0].get("meta_ad_account_id") or None)
 
 
+def fetch_jour_de_travail(supabase: Client, user_id: str) -> str | None:
+    """`profiles.fetch_schedule` (« Thursday »), ou None s'il n'y a pas de profil.
+
+    La même lecture que `Lecteur.jour_de_travail` du rapport hebdo : la récolte
+    en a besoin pour finir ses périodes fixes là où la page les fait finir.
+    """
+    rows = (supabase.table("profiles").select("fetch_schedule")
+            .eq("id", user_id).limit(1).execute().data) or []
+    return rows[0].get("fetch_schedule") if rows else None
+
+
 def meta_objectif_present(supabase: Client) -> bool:
     """`meta_campaign_config.objective` existe-t-elle ? (section 26 du `000`)
 

@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 from saas.data.supabase.source_data.meta import (
     BUCKET_CREAS, remplacer_creas, televerser_image, upsert_campaign_statuses,
-    upsert_meta_ads,
+    upsert_meta_ads, upsert_portee_periodes,
 )
 from saas.data.supabase.source_data.couverture import avancer_couverture
 from saas.data.supabase.source_data.platform import journal_changements, photo_budget
@@ -19,11 +19,12 @@ from saas.data.fetch_data.sources.meta.ads.fetchers import accounts as comptes
 from saas.data.fetch_data.sources.meta.ads.fetchers import activities as activites
 from saas.data.fetch_data.sources.meta.ads.fetchers import budgets, creatives as creas, images, insights
 from saas.data.fetch_data.sources.meta.ads.fetchers import campaigns as campagnes_api
+from saas.data.fetch_data.sources.meta.ads.fetchers import reach as portee_api
 from saas.data.fetch_data.sources.meta.graph_client import AccesMeta
 from saas.data.fetch_data.shared.date_ranges import Fenetre, depart_recolte
 from saas.data.fetch_data.shared.http_client import sans_jeton
 from saas.data.supabase.fetch_state.state import (
-    fetch_compte_pub_meta_choisi, fetch_images_creas_stockees,
+    fetch_compte_pub_meta_choisi, fetch_images_creas_stockees, fetch_jour_de_travail,
     fetch_meta_ads_latest_date, fetch_meta_hierarchie, meta_objectif_present,
 )
 
@@ -201,6 +202,37 @@ def _creas(sb, uid, acces: AccesMeta) -> None:
         print(f"    créas meta KO : {sans_jeton(str(e))}")
 
 
+def _portee(sb, uid, acces: AccesMeta, today: date) -> None:
+    """La portée et la fréquence des périodes fixes du Bandeau. Best-effort,
+    JAMAIS bloquant — comme `photo_budget` : la page se passe d'un module, pas
+    la récolte d'une semaine d'insights.
+
+    LES PÉRIODES FINISSENT OÙ LA PAGE LES FAIT FINIR : la veille du dernier
+    Jour de travail (`semaine_du_rapport`, la même règle que le rapport hebdo
+    et que `raccourcisDe` côté page), pas la veille d'aujourd'hui. Un passage
+    lancé un mercredi pour un compte servi le lundi lirait sinon des périodes
+    que le Bandeau ne propose pas, et la portée resterait « — » toute la
+    semaine. La page ne retrouve une portée que par ses deux dates exactes.
+    """
+    # Import local : `weekly_report` importe déjà de la récolte, comme le note
+    # `orchestration/account_sync.py`.
+    from saas.data.supabase.processed_data.weekly_report.blocs.semaine import semaine_du_rapport
+    try:
+        fin = semaine_du_rapport(fetch_jour_de_travail(sb, uid), today).fin
+        brutes, trous = portee_api.recuperer(acces, Fenetre(fin, fin))
+        lignes, sans_id = portee_api.lignes_portee(uid, brutes)
+        if lignes:
+            upsert_portee_periodes(sb, lignes)
+        print(f"    meta: portée de {len(portee_api.periodes_fixes(fin))} période(s) fixe(s), "
+              f"{len(lignes)} ligne(s) écrite(s)"
+              + (f", {sans_id} sans identifiant ignorée(s)" if sans_id else ""))
+        if trous:
+            print(f"    meta: portée INCOMPLÈTE, {len(trous)} lecture(s) refusée(s) : "
+                  f"{sans_jeton(' | '.join(trous))}")
+    except Exception as e:
+        print(f"    portée meta KO : {sans_jeton(str(e))}")
+
+
 def _compte_a_lire(sb, jeton: str, connexion_id) -> tuple[str | None, str | None]:
     """Le compte publicitaire de ce passage et son fuseau.
 
@@ -246,6 +278,10 @@ def recolter(sb, uid, jeton: str, note=_rien, since_forcee: date | None = None,
     # quand les insights sont déjà à jour. Sinon un compte qui ne dépense plus
     # n'aurait plus aucun relevé, et la page Coûts le lirait « rien de prévu ».
     photo_budget(sb, uid, "meta", lambda: budgets.recuperer(acces), today)
+    note("portée")
+    # Avant le test de fraîcheur des insights, comme le budget : la portée se
+    # lit pour des périodes entières, elle ne dépend d'aucune ligne par jour.
+    _portee(sb, uid, acces, today)
     note("changements")
     # La hiérarchie se lit en base, AVANT les insights de ce passage : un
     # ensemble créé depuis le dernier passage reste sans campagne aujourd'hui,

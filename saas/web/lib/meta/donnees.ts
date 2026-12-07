@@ -28,6 +28,7 @@ import {
   type LigneMeta,
 } from "@/lib/meta/lecture";
 import { tableauDe, type Tableau } from "@/lib/meta/tableau";
+import { cibleDe, porteeDe, type LignePortee, type NiveauPortee, type Portee } from "@/lib/meta/portee";
 
 // ── CE QUE LA PAGE META LIT DANS SUPABASE ────────────────────────────────────
 //
@@ -65,6 +66,9 @@ export type DonneesMeta = ContenuPage & {
   /** L'onglet « Aperçus », lu seulement quand il est ouvert : `null` = fermé,
    *  ou ouvert et la lecture a échoué — le panneau le dit. */
   apercus: Record<string, Apercu> | null;
+  /** La portée et la fréquence de la sélection sur la période (ticket 23), lues
+   *  seulement dans la vue Notoriété : `null` dans les autres vues. */
+  portee: Portee | null;
 };
 
 /** Ce que la récolte des créas a lu d'une annonce : son dernier visuel et son
@@ -391,6 +395,64 @@ async function lireBudgets(
 
 /** Ce que le Panneau latéral demande de lire en plus : l'annonce ouverte
  *  (son ID, lu dans l'URL), ou l'onglet « Aperçus ». */
+type LignePorteeBase = {
+  level: string;
+  object_id: string | null;
+  date_start: string;
+  date_end: string;
+  reach: unknown;
+  frequency: unknown;
+  impressions: unknown;
+};
+
+/** PostgREST rend un `numeric` en nombre ou en chaîne selon sa taille ; `null`
+ *  reste `null` — jamais `Number(null)`, qui ferait un zéro d'une absence. */
+function mesureOuNull(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Les lignes de `meta_reach_periods` qui peuvent répondre : la sélection et le
+ * compte, sur la période et celle d'avant. Le compte sert à distinguer « cette
+ * période n'a jamais été lue » de « cette sélection n'a pas diffusé »
+ * (`porteeDe`). Quatre lignes au plus : pas de pagination à faire.
+ *
+ * `null` = la table n'a pas pu être lue (section 28 du `000` pas jouée, ou
+ * lecture ratée). La page écrit alors pourquoi, au lieu de tomber.
+ */
+async function lirePortee(
+  supabase: ReturnType<typeof createClient>,
+  uid: string,
+  p: { debut: string; fin: string; avantDebut: string; avantFin: string },
+  c: Commandes
+): Promise<LignePortee[] | null> {
+  const cible = cibleDe(c);
+  try {
+    const r = await supabase
+      .from("meta_reach_periods")
+      .select("level, object_id, date_start, date_end, reach, frequency, impressions")
+      .eq("user_id", uid)
+      .in("level", cible ? ["account", cible.niveau] : ["account"])
+      .in("object_id", cible ? ["", cible.objet] : [""])
+      .in("date_start", [p.debut, p.avantDebut])
+      .in("date_end", [p.fin, p.avantFin]);
+    if (r.error) return null;
+    return ((r.data as unknown as LignePorteeBase[]) ?? []).map((l) => ({
+      niveau: l.level as NiveauPortee,
+      objet: l.object_id ?? "",
+      debut: l.date_start,
+      fin: l.date_end,
+      portee: mesureOuNull(l.reach),
+      frequence: mesureOuNull(l.frequency),
+      impressions: mesureOuNull(l.impressions),
+    }));
+  } catch {
+    return null;
+  }
+}
+
 export async function getDonneesMeta(c: Commandes, ouvrir: { annonce?: string; apercus?: boolean } = {}): Promise<DonneesMeta> {
   const supabase = createClient();
   const compte = await getCompteActif();
@@ -448,5 +510,6 @@ export async function getDonneesMeta(c: Commandes, ouvrir: { annonce?: string; a
     annonce: ouverte && (await lireAnnonce(supabase, uid, ouverte)),
     noms: nomsDe(lignes),
     apercus,
+    portee: contenu.vue === "notoriete" ? porteeDe(await lirePortee(supabase, uid, p, c), p, c) : null,
   };
 }

@@ -266,6 +266,28 @@ def upsert_campaign_statuses(
         return len(lignes) - len(uniques)
 
 
+# ── Meta Ads — la portée d'une période, meta_reach_periods ───────────────────
+
+_LOT_PORTEE = 500
+
+
+def upsert_portee_periodes(supabase: Client, lignes: list[dict]) -> None:
+    """Écrit la portée et la fréquence des périodes fixes, relues à chaque passage.
+
+    `lignes` sort de `lignes_portee` (fetch_data/sources/meta/ads/fetchers/reach.py).
+    L'upsert REMPLACE : la même période relue une semaine plus tard n'existe
+    pas (sa fin a avancé de sept jours), mais un passage relancé le même jour
+    réécrit la sienne. Les périodes des semaines passées restent en base : ce
+    sont elles qu'un lien partagé rouvre.
+    """
+    maintenant = datetime.now(timezone.utc).isoformat()
+    for i in range(0, len(lignes), _LOT_PORTEE):
+        supabase.table("meta_reach_periods").upsert(
+            [{**ligne, "fetched_at": maintenant} for ligne in lignes[i:i + _LOT_PORTEE]],
+            on_conflict="user_id,level,object_id,date_start,date_end",
+        ).execute()
+
+
 # ── Les créas Meta — meta_ads_creatives et meta_ads_creative_assets ──────────
 
 # Les ad_id voyagent dans l'URL du filtre `in.(…)` : un lot borné la garde

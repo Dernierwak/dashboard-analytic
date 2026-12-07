@@ -301,6 +301,9 @@ Rien ici n'est abandonné : c'est ce qu'on reprend quand la base est propre.
   plus), et la portée **de la période** pour des raccourcis fixes (un chiffre
   juste, une période sur mesure à « — »). Au-delà de 13 mois, Meta ne la rend
   plus ventilée.
+  **2026-11-16 — la seconde voie est construite** (`meta_reach_periods`, section 28
+  du `000`, module « Qui a vu tes annonces », `.scratch/meta-ads/tickets/23-…`).
+  La première — une courbe par jour au niveau compte — reste ouverte.
 - **Laisser le client choisir ce qui compte comme conversion** (ticket 07,
   2026-10-01). Pour l'instant Pulse affiche ce qu'Ads Manager affiche
   (« Résultats »). Choisir un type d'action (achat, lead…) parmi ceux que Meta
