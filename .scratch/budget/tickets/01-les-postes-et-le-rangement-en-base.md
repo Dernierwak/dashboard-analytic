@@ -8,7 +8,7 @@ propriétaire du compte écrit ; un membre invité lit.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** open
+**Status:** resolved
 
 **Références :** [carte](../map.md) — Décisions ; `CONTEXT.md` — Poste,
 Allocation, Non rangées ; `saas/data/supabase/migrations/000_run_me_all.sql`
@@ -16,24 +16,71 @@ Allocation, Non rangées ; `saas/data/supabase/migrations/000_run_me_all.sql`
 pour les politiques) ; CLAUDE.md §8 (RLS : un refus d'`update` ne lève rien ;
 une politique ne voit que la ligne d'arrivée).
 
-- [ ] Table des Postes : `user_id`, année, nom, Allocation (CHF, ≥ 0), début,
+- [x] Table des Postes : `user_id`, année, nom, Allocation (CHF, ≥ 0), début,
       fin (fin ≥ début, toutes deux dans l'année du Poste), ordre d'affichage.
-- [ ] Table du rangement : `user_id`, Poste, `channel` (`meta`/`google`),
+- [x] Table du rangement : `user_id`, Poste, `channel` (`meta`/`google`),
       `campaign_id`. **Unicité (`user_id`, `channel`, `campaign_id`) par
       année** : une Campagne dans un seul Poste. Supprimer un Poste remet ses
       Campagnes dans les Non rangées (le rangement part en cascade, jamais la
       Campagne).
-- [ ] La clé de campagne Meta est l'id (migration 997), jamais le nom.
-- [ ] RLS : lecture par `a_acces(user_id)`, écriture par
+- [x] La clé de campagne Meta est l'id (migration 997), jamais le nom.
+- [x] RLS : lecture par `a_acces(user_id)`, écriture par
       `peut_editer(user_id)`. Un membre invité qui tente d'écrire ne change
       rien — vérifié en lisant la base, pas la réponse.
-- [ ] L'Enveloppe reste où elle est (`channel_budgets`, ligne annuelle au
+- [x] L'Enveloppe reste où elle est (`channel_budgets`, ligne annuelle au
       1er janvier) : pas de deuxième source pour le même chiffre.
-- [ ] Les **dates des Campagnes ne s'écrivent pas** dans Pulse (« début
+- [x] Les **dates des Campagnes ne s'écrivent pas** dans Pulse (« début
       retenu » écarté) : aucune colonne de date sur le rangement.
-- [ ] Les server actions : créer / modifier / supprimer un Poste, ranger /
+- [x] Les server actions : créer / modifier / supprimer un Poste, ranger /
       retirer une Campagne. Chacune relit la ligne écrite avant de répondre
       « enregistré ».
-- [ ] Migration nouvelle **et** reportée dans `000_run_me_all.sql`. Aucun
+- [x] Migration nouvelle **et** reportée dans `000_run_me_all.sql`. Aucun
       `DROP`/`DELETE`/`TRUNCATE` sans le signaler à David.
-- [ ] `tsc` et `build` verts, 18 routes.
+- [x] `tsc` et `build` verts, 18 routes.
+
+## Réponse (2026-12-07)
+
+**Fait.**
+- Migration `saas/data/supabase/migrations/028_les_postes_du_plan_budget.sql`,
+  reportée en **section 28** de `000_run_me_all.sql` (même corps ; en-tête,
+  liste « CE QU'IL INSTALLE » et requête de contrôle mises à jour : deux tables
+  et la fonction `budget_plan_garde()`). **Non appliquée sur aucune base** :
+  David la joue (fichier seul, ou `000_run_me_all.sql` en entier).
+- `budget_postes` (user_id, annee, nom, allocation ≥ 0, debut, fin, ordre) :
+  CHECK fin ≥ début et dates dans l'année du Poste.
+- `budget_rangements` (user_id, annee, poste_id, channel, campaign_id) :
+  UNIQUE (user_id, annee, channel, campaign_id) ; clé étrangère composite
+  (poste_id, user_id, annee) → le rangement porte forcément le compte et
+  l'année de son Poste (sinon l'unicité se contournait en déclarant une autre
+  année) ; ON DELETE CASCADE. Aucune colonne de date.
+- Déclencheur `budget_plan_garde` : `user_id` et `annee` ne changent pas sur une
+  ligne existante (une politique ne voit que la ligne d'arrivée, §8).
+- RLS : SELECT `a_acces(user_id)`, INSERT/UPDATE/DELETE `peut_editer(user_id)`,
+  politiques `budget_*` créées seulement si absentes. Aucun DROP / DELETE /
+  TRUNCATE dans la migration (ni même de `DROP POLICY IF EXISTS` : `CREATE OR
+  REPLACE TRIGGER` et un test `pg_policies` à la place).
+- Server actions `saas/web/app/actions-budget.ts` : `creerPoste`,
+  `modifierPoste`, `supprimerPoste`, `rangerCampagne`, `retirerCampagne`.
+  Chacune relit (`.select()` après l'écriture) et dit « zéro ligne » en mots
+  (Poste disparu ou refus d'écriture, relu pour trancher). L'année d'un
+  rangement est lue sur le Poste, jamais reçue du client.
+
+**Vérifié.**
+- Harnais `.scratch/budget/harnais/01-les-postes-en-base/lancer.sh` : la
+  migration jouée **deux fois** (rejouable) sur un vrai PostgreSQL local
+  (PGlite/WASM), `auth.uid()` et les fonctions de partage recréées : 22 ok,
+  0 KO — double rangement refusé, année fausse refusée, dates hors année /
+  inversées refusées, l'invité (viewer) lit tout, et ses UPDATE / DELETE ne
+  changent rien **relu en base**, ses INSERT lèvent ; un tiers ne lit rien ;
+  supprimer un Poste remet ses Campagnes dans les Non rangées ; un membre
+  « Peut agir » écrit.
+- `tsc` et `build` verts, 18 routes.
+
+**Non vérifié.**
+- Rien n'a tourné sur la base Supabase réelle (migration non appliquée) : les
+  server actions n'ont été exercées contre aucune base.
+
+**Décision prise seul.** « Le propriétaire écrit ; un membre invité lit » est
+appliqué comme partout ailleurs dans Pulse : écriture par `peut_editer`, donc
+un membre invité au rôle « Peut agir » (`editor`) peut aussi modifier le plan ;
+un « viewer » non. C'est ce que demande le critère RLS du ticket.
