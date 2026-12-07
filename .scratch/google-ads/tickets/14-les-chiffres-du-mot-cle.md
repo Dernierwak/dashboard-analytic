@@ -1,7 +1,9 @@
 # 14: Récolter les chiffres du mot-clé lui-même
 
-**Status:** en revue — PR #24 (brouillon), branche `google-ads/14-mots-cles`.
-Pas encore `resolved` : la vraie requête Google et le SQL n'ont pas tourné.
+**Status:** vérifié en production, à fusionner — PR #24 (prête pour relecture),
+branche `google-ads/14-mots-cles`. Passe à `resolved` à la fusion. Tant qu'elle
+n'est pas fusionnée, le passage quotidien (qui tourne sur `main`) ne remplit pas
+la table.
 Sorti du ticket 12. Il remplit le groupe « Mot-clé · rapport Google » du tableau
 du cluster (ticket 17, qui affiche « — » en attendant).
 **Couches:** schéma, récolte
@@ -72,3 +74,18 @@ termes) **sous-estime donc le mot-clé** d'autant.
      retomber sur `google_ads_insights`.
 - **Leçon pour les briefs d'agents** : leur faire relire `git status` avant de
   commiter, et nommer `supabase/.temp/` comme interdit.
+
+**2026-12-07, mise en service et contrôle (coordinateur).**
+- **Schéma** : seule la section 3decies (la table, ses politiques et le
+  partage invité) a été jouée en production, pas tout `000_run_me_all.sql`.
+  Le script complet contient des instructions destructrices venues de `main`
+  (`DROP COLUMN IF EXISTS`, `DROP TABLE IF EXISTS`, un `UPDATE`) qu'il n'y avait
+  aucune raison de rejouer. Contrôlé ensuite : la table existe, avec ses 14
+  colonnes, la RLS active et 8 politiques.
+- **Passage du worker** lancé sur la branche de la PR, pour un seul compte
+  (`weekly-fetch.yml`, `mise_a_jour`, `user_id`) : succès ; 23 738 lignes de
+  mots-clés, aucune tranche refusée, rapport republié (aucun email envoyé).
+- **Contrôle du ticket** : sur les 30 derniers jours, sans le jour en cours, la
+  somme des mots-clés retombe **exactement** sur `google_ads_insights` pour les
+  13 campagnes Search, en clics, en impressions et en coût. Premier jour récolté
+  : 2026-01-01.
