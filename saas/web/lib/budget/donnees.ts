@@ -1,8 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCompteActif } from "@/lib/account";
-import { aveuglesSur, fetchCanauxMuets } from "@/lib/canaux-muets";
+import { aveuglesSur, fetchCanauxMuets, type CanalMuetLive } from "@/lib/canaux-muets";
 import { prochainJourDeTravailFr } from "@/lib/jour-compte";
-import { dAjout, dIso } from "@/lib/periode-couts";
 import {
   campagneSansId,
   lirePlan,
@@ -21,8 +20,28 @@ import {
 
 type Client = ReturnType<typeof createClient>;
 
+// Le jour du serveur, comme l'ancienne page Coûts (Vercel tourne en UTC) : la
+// date du jour en cours, celle qu'on exclut de toute dépense (§7).
+function aujourdhuiIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+function veilleDe(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
 export type DonneesPlan =
-  | { etat: "pret"; lecture: LecturePlan; annees: number[]; peutEditer: boolean }
+  | {
+      etat: "pret";
+      lecture: LecturePlan;
+      annees: number[];
+      peutEditer: boolean;
+      /** ISO, pour le trait « aujourd'hui » de la frise. */
+      aujourdhui: string;
+      prochainPassage: string;
+      /** Les régies muettes sur la fenêtre de l'année : ce qui explique chaque « — ». */
+      muets: CanalMuetLive[];
+    }
   // Les tables du plan manquent : la migration 028 n'a pas été jouée. La page
   // le dit au lieu d'afficher un plan vide qui se lirait « aucun Poste ».
   | { etat: "migration"; annee: number };
@@ -190,7 +209,7 @@ export async function getPlan(anneeDemandee?: number): Promise<DonneesPlan> {
   const supabase = createClient();
   const compte = await getCompteActif();
   const uid = compte.uid;
-  const aujourdhui = dIso(new Date());
+  const aujourdhui = aujourdhuiIso();
   const courante = Number(aujourdhui.slice(0, 4));
   const annee = anneeDemandee && anneeDemandee >= 2000 && anneeDemandee <= 2100 ? anneeDemandee : courante;
 
@@ -242,7 +261,7 @@ export async function getPlan(anneeDemandee?: number): Promise<DonneesPlan> {
   }));
   // Une plateforme muette tait la dépense de l'année dès qu'elle n'a pas
   // écrit jusqu'à la veille — la fenêtre de « dépensé à ce jour ».
-  const finFenetre = annee < courante ? `${annee}-12-31` : dAjout(aujourdhui, -1);
+  const finFenetre = annee < courante ? `${annee}-12-31` : veilleDe(aujourdhui);
   const lecture = lirePlan({
     annee,
     aujourdhui,
@@ -254,5 +273,13 @@ export async function getPlan(anneeDemandee?: number): Promise<DonneesPlan> {
     depenses,
     muets: aveuglesSur(muets, finFenetre).map((m) => m.canal),
   });
-  return { etat: "pret", lecture, annees, peutEditer: compte.peutEditer };
+  return {
+    etat: "pret",
+    lecture,
+    annees,
+    peutEditer: compte.peutEditer,
+    aujourdhui,
+    prochainPassage,
+    muets: aveuglesSur(muets, finFenetre),
+  };
 }
