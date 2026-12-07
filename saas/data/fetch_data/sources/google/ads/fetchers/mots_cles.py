@@ -4,10 +4,9 @@ Les chiffres du mot-clé TELS QUE GOOGLE LES COMPTE, et pas la somme de ses
 termes de recherche (`termes_recherche`). Les deux ne se valent pas : le rapport
 des termes ne détaille pas les termes à faible volume, si bien que leur somme
 sous-estime le mot-clé. Mesuré sur la fenêtre des clusters, sans le jour en
-cours (ticket 14 de la construction Google Ads) : la campagne
-fr_search_ebike_erlebnis_fr fait 276 clics dans `google_ads_insights`, ses
-termes détaillés n'en font que 142 (51 %) ; la campagne des marchés de Noël,
-10 175 contre 9 434 (93 %).
+cours (ticket 14 de la construction Google Ads) : sur une campagne Search à
+faible volume, les termes détaillés ne font que 51 % des clics de
+`google_ads_insights` ; sur une campagne à fort volume, 93 %.
 
 La clé est le critère (`ad_group_criterion.criterion_id`), unique dans son
 groupe d'annonces : deux mots-clés de même texte et de types de correspondance

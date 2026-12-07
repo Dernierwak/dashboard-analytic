@@ -1151,7 +1151,8 @@ CREATE POLICY "vues_delete_own" ON public.vues_enregistrees
 --       Lu dans `keyword_view` (`fetchers/mots_cles.py`). La somme des termes
 --       de recherche (section 3sexies) ne remplace pas cette table : Google
 --       n'y détaille pas les termes à faible volume. Mesuré sans le jour en
---       cours : la campagne ebike FR fait 276 clics, ses termes détaillés 142.
+--       cours : sur une campagne Search à faible volume, les termes détaillés
+--       ne font que 51 % de ses clics.
 --
 --       Une ligne par mot-clé × jour. `criterion_id` est le même identifiant
 --       que `google_ads_search_terms.keyword_criterion_id`, unique dans son
