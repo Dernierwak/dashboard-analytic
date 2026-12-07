@@ -38,6 +38,8 @@
 --          Panneau latéral (google-ads, ticket 08)
 --   3nonies) vues_enregistrees — les filtres d'une page gardés sous un nom
 --          (google-ads, vues enregistrées)
+--   3decies) google_ads_keywords — les mots-clés × jour, tels que Google les
+--          compte (google-ads, ticket 14)
 --   3ter)  channel_budgets — le budget saisi, par mois et par canal
 --   4)     Tous les jetons Google dans connected_accounts (provider='google')
 --   4bis)  connected_accounts.a_reconnecter_* — le jeton mort, la reconnexion demandée
@@ -1143,6 +1145,72 @@ CREATE POLICY "vues_delete_own" ON public.vues_enregistrees
 
 
 -- ============================================================================
+-- 3decies) GOOGLE ADS — les mots-clés × jour, chiffres du rapport Google
+--       (ticket 14 de la construction Google Ads).
+--
+--       Lu dans `keyword_view` (`fetchers/mots_cles.py`). La somme des termes
+--       de recherche (section 3sexies) ne remplace pas cette table : Google
+--       n'y détaille pas les termes à faible volume. Mesuré sans le jour en
+--       cours : sur une campagne Search à faible volume, les termes détaillés
+--       ne font que 51 % de ses clics.
+--
+--       Une ligne par mot-clé × jour. `criterion_id` est le même identifiant
+--       que `google_ads_search_terms.keyword_criterion_id`, unique dans son
+--       groupe d'annonces (d'où `ad_group_id` dans la clé). `keyword_text` et
+--       `keyword_match_type` sont NOT NULL DEFAULT '' : la récolte n'y écrit
+--       jamais NULL, une valeur que Google omet s'écrit ''.
+--       Mesures nullables, sans DEFAULT : NULL = non rendu par Google, jamais
+--       un zéro par défaut. Un jour que Google omet n'a pas de ligne.
+--       `numeric` sans échelle pour les conversions (fractionnaires).
+--
+--       Ici, AVANT la section 15, pour la boucle 15.1 (politiques `partage_*`) :
+--       un invité voit la même page Google que le propriétaire. Ajout seul.
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.google_ads_keywords (
+    id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id            uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    date_start         date NOT NULL,
+    campaign_id        text NOT NULL,
+    ad_group_id        text NOT NULL,
+    criterion_id       text NOT NULL,
+    keyword_text       text NOT NULL DEFAULT '',
+    keyword_match_type text NOT NULL DEFAULT '',
+    impressions        bigint,
+    clicks             bigint,
+    cost_micros        bigint,
+    conversions        numeric,
+    created_at         timestamptz NOT NULL DEFAULT now(),
+    updated_at         timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT google_ads_keywords_uq
+        UNIQUE (user_id, campaign_id, ad_group_id, criterion_id, date_start)
+);
+
+CREATE INDEX IF NOT EXISTS idx_gads_keywords_user_date
+    ON public.google_ads_keywords (user_id, date_start DESC);
+
+DROP TRIGGER IF EXISTS trg_google_ads_keywords_updated_at ON public.google_ads_keywords;
+CREATE TRIGGER trg_google_ads_keywords_updated_at
+    BEFORE UPDATE ON public.google_ads_keywords
+    FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+ALTER TABLE public.google_ads_keywords ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "gads_keywords_select_own" ON public.google_ads_keywords;
+DROP POLICY IF EXISTS "gads_keywords_insert_own" ON public.google_ads_keywords;
+DROP POLICY IF EXISTS "gads_keywords_update_own" ON public.google_ads_keywords;
+DROP POLICY IF EXISTS "gads_keywords_delete_own" ON public.google_ads_keywords;
+CREATE POLICY "gads_keywords_select_own" ON public.google_ads_keywords
+    FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "gads_keywords_insert_own" ON public.google_ads_keywords
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gads_keywords_update_own" ON public.google_ads_keywords
+    FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gads_keywords_delete_own" ON public.google_ads_keywords
+    FOR DELETE USING (auth.uid() = user_id);
+
+
+-- ============================================================================
 -- 3ter) BUDGETS PAR MOIS — voir channel_budgets.sql (source de vérité).
 -- ============================================================================
 
@@ -1994,6 +2062,8 @@ DECLARE
         'google_ads_asset_group_insights',
         -- les termes de recherche (section 3sexies)
         'google_ads_search_terms',
+        -- les mots-clés tels que Google les compte (section 3decies)
+        'google_ads_keywords',
         -- les Clusters de Google (section 3septies)
         'google_ads_search_term_clusters',
         -- le contenu des annonces Google (section 3octies)
@@ -2612,6 +2682,9 @@ WITH attendu(kind, obj, col) AS (VALUES
     ('c', 'google_ads_search_terms',          'search_term'),            -- §3sexies
     ('c', 'google_ads_search_terms',          'keyword_text'),           -- §3sexies
     ('c', 'google_ads_search_terms',          'search_term_match_type'), -- §3sexies
+    ('t', 'google_ads_keywords',              NULL),                     -- §3decies
+    ('c', 'google_ads_keywords',              'criterion_id'),           -- §3decies
+    ('c', 'google_ads_keywords',              'keyword_match_type'),     -- §3decies
     ('t', 'google_ads_search_term_clusters',  NULL),                     -- §3septies
     ('c', 'google_ads_search_term_clusters',  'category_label'),         -- §3septies
     ('c', 'google_ads_search_term_clusters',  'terms'),                  -- §3septies
@@ -2708,7 +2781,7 @@ ORDER BY (etat = '✓'), famille, objet;
 -- Deux contrôles qui ne tiennent pas dans le tableau ci-dessus, à lancer à part
 -- le jour où le partage d'équipe pose question :
 --
---   A) Ce que l'invité peut lire — doit lister les 26 tables de la section 15.
+--   A) Ce que l'invité peut lire — doit lister les 27 tables de la section 15.
 --      (Mesuré le 2026-10-03 sur un PostgreSQL local, après l'arrivée de
 --      meta_ads_creatives et meta_ads_creative_assets : 19 tables distinctes
 --      portent une politique `partage_*`. Le ticket 03 Google Ads en ajoute
@@ -2717,8 +2790,9 @@ ORDER BY (etat = '✓'), famille, objet;
 --      22 ; le ticket 09 ajoute google_ads_search_terms, d'où 23 ; le ticket
 --      10 ajoute google_ads_search_term_clusters, d'où 24 ; le ticket 08
 --      ajoute google_ads_ad_contents, d'où 25 ; les vues enregistrées
---      ajoutent vues_enregistrees, d'où 26 — compté sur la liste, pas
---      mesuré sur une base.)
+--      ajoutent vues_enregistrees, d'où 26 ; le ticket 14 ajoute
+--      google_ads_keywords, d'où 27 — compté sur la liste, pas mesuré sur
+--      une base.)
 --      SELECT tablename, policyname FROM pg_policies
 --      WHERE schemaname = 'public' AND policyname LIKE 'partage_%'
 --      ORDER BY tablename, policyname;
