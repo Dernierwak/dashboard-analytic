@@ -39,6 +39,7 @@ from saas.data.supabase._queries import (
     fetch_google_search_terms_latest_date,
     fetch_compte_pub_meta_choisi,
     fetch_images_creas_stockees,
+    fetch_jour_de_travail,
     fetch_meta_ads_latest_date,
     fetch_meta_hierarchie,
     meta_objectif_present,

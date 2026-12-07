@@ -61,6 +61,8 @@
 --   26)    meta_campaign_config.objective — l'objectif déclaré de la campagne ;
 --          connected_accounts.meta_ad_account_id / _name — le compte
 --          publicitaire Meta CHOISI (meta-ads, tickets 21 et 22)
+--   28)    meta_reach_periods — la portée et la fréquence Meta d'une période
+--          entière (meta-ads, ticket 23)
 --   21)    (volontairement absent — voir la section, il faut ta décision)
 --   14sexies) reco_news — DROP, retirée le 7 septembre 2026 (plus de recos
 --          sur le compte entier — voir la section elle-même).
@@ -316,6 +318,61 @@ ALTER TABLE public.meta_campaign_config
 -- n'est jamais rattachée par son nom à une autre.
 ALTER TABLE public.meta_campaign_config
     ADD COLUMN IF NOT EXISTS campaign_id text;
+
+-- ============================================================================
+-- 28) meta_reach_periods — la portée et la fréquence Meta d'une PÉRIODE
+--     (`.scratch/meta-ads/tickets/23-…` ; `BACKLOG.md`, « La portée et la
+--     fréquence du dashboard Meta »).
+--
+--     Une ligne = ce que Meta rend pour UNE période entière, à UN niveau. La
+--     portée compte des personnes uniques dédupliquées sur la période : elle
+--     ne se reconstitue pas depuis les lignes par jour de `meta_ads_insights`,
+--     et deux lignes de cette table ne s'additionnent JAMAIS (ni deux périodes,
+--     ni deux campagnes — une même personne peut être dans les deux).
+--
+--     `level` : `account`, `campaign` ou `adset`, les trois filtres du Bandeau.
+--     `object_id` : l'ID Meta de la campagne ou du groupe d'annonces ; chaîne
+--     vide au niveau compte (une clé primaire ne porte pas de NULL).
+--     `reach`, `frequency`, `impressions` : NULLABLES, sans DEFAULT. NULL = Meta
+--     ne l'a pas rendu, jamais 0 (`CLAUDE.md` §7). `frequency` est celle de
+--     Meta, recopiée, pas un quotient recalculé.
+--
+--     Tant que cette section n'est pas jouée, rien ne casse : la récolte dit
+--     « portée meta KO » et continue, la page écrit pourquoi le module est vide.
+--
+--     Table neuve, RLS posée ici, et ajoutée à la liste 15.1 (un invité lit la
+--     portée comme les autres chiffres). ELLE EST CRÉÉE ICI, AVANT LA SECTION
+--     15.1, et non à son numéro : la boucle du partage saute une table qui
+--     n'existe pas encore, et l'invité n'aurait la portée qu'au second rejeu.
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.meta_reach_periods (
+    user_id     uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    level       text NOT NULL CHECK (level IN ('account', 'campaign', 'adset')),
+    object_id   text NOT NULL DEFAULT '',
+    date_start  date NOT NULL,
+    date_end    date NOT NULL,
+    reach       bigint,
+    frequency   numeric,
+    impressions bigint,
+    fetched_at  timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, level, object_id, date_start, date_end)
+);
+
+ALTER TABLE public.meta_reach_periods ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "meta_reach_periods_select_own" ON public.meta_reach_periods;
+DROP POLICY IF EXISTS "meta_reach_periods_insert_own" ON public.meta_reach_periods;
+DROP POLICY IF EXISTS "meta_reach_periods_update_own" ON public.meta_reach_periods;
+DROP POLICY IF EXISTS "meta_reach_periods_delete_own" ON public.meta_reach_periods;
+CREATE POLICY "meta_reach_periods_select_own" ON public.meta_reach_periods
+    FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "meta_reach_periods_insert_own" ON public.meta_reach_periods
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "meta_reach_periods_update_own" ON public.meta_reach_periods
+    FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "meta_reach_periods_delete_own" ON public.meta_reach_periods
+    FOR DELETE USING (auth.uid() = user_id);
 
 -- ── Google Ads : insights par campagne × jour, et config par campagne ───────
 CREATE TABLE IF NOT EXISTS public.google_ads_insights (
@@ -1844,6 +1901,8 @@ DECLARE
         -- régies publicitaires
         'meta_ads_insights', 'google_ads_insights', 'google_ads_ad_insights',
         'meta_campaign_config', 'google_campaign_config',
+        -- la portée et la fréquence Meta d'une période (section 28)
+        'meta_reach_periods',
         -- la règle « sans valeur » de la page Google (section 3quater)
         'google_ads_conversion_actions', 'google_ads_conversions_by_action',
         -- les Groupes d'éléments PMax (section 3quinquies)
@@ -2376,6 +2435,8 @@ WITH attendu(kind, obj, col) AS (VALUES
     ('c', 'meta_campaign_config',     'objective'),            -- §26
     ('c', 'connected_accounts',       'meta_ad_account_id'),   -- §26
     ('c', 'connected_accounts',       'meta_ad_account_name'), -- §26
+    ('t', 'meta_reach_periods',       NULL),                   -- §28
+    ('c', 'meta_reach_periods',       'frequency'),            -- §28
     ('t', 'google_ads_conversion_actions',    NULL),           -- §3quater
     ('t', 'google_ads_conversions_by_action', NULL),           -- §3quater
     ('c', 'google_ads_conversion_actions',    'always_use_default_value'), -- §3quater
