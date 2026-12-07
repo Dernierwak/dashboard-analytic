@@ -1,6 +1,6 @@
 # 14: Récolter les chiffres du mot-clé lui-même
 
-**Status:** en revue — PR #20 (brouillon), branche `google-ads/14-keyword-view`.
+**Status:** en revue — PR #24 (brouillon), branche `google-ads/14-mots-cles`.
 Pas encore `resolved` : la vraie requête Google et le SQL n'ont pas tourné.
 Sorti du ticket 12. Il remplit le groupe « Mot-clé · rapport Google » du tableau
 du cluster (ticket 17, qui affiche « — » en attendant).
@@ -45,7 +45,7 @@ termes) **sous-estime donc le mot-clé** d'autant.
 ## Comments
 
 **2026-12-06, construction (agent) et contrôle (coordinateur).**
-- Livré dans la PR #20 :
+- Livré dans la PR #24 :
   - `fetchers/mots_cles.py` ;
   - `upsert_google_mots_cles` dans `source_data/google.py`, par lots de 1 000,
     avec la clé `user_id, campaign_id, ad_group_id, criterion_id, date_start` ;
@@ -61,8 +61,8 @@ termes) **sous-estime donc le mot-clé** d'autant.
   leur recréation (le script reste rejouable, aucune donnée détruite).
 - **Corrigé par le coordinateur** : l'agent avait commité `supabase/.temp/`
   (version de la CLI, nom du projet et de l'organisation). Ils sont retirés et
-  ignorés (`58b1e04`). Ils restent dans le premier commit : **fusionner en
-  squash**.
+  ignorés. La PR a été refaite en un seul commit propre (#24) : plus rien
+  dans l'historique de la branche.
 - **Ordre de mise en service** :
   1. rejouer `000_run_me_all.sql` (sinon l'étape des mots-clés plante et coupe
      la fin de la récolte Google) ;

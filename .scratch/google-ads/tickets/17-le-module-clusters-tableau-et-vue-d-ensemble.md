@@ -1,6 +1,6 @@
 # 17: Le module Clusters — le tableau du cluster, la vue d'ensemble, le module d'information
 
-**Status:** en revue — PR #21 (brouillon), branche `google-ads/17-module-clusters`.
+**Status:** en revue — PR #23 (prête pour relecture), branche `google-ads/17-module-clusters-v2`.
 Pas encore `resolved` : ni regardé dans un navigateur, ni sur les vraies données.
 **Bloqué par:** —
 **Couches:** lecture, page
@@ -83,7 +83,7 @@ autres termes », écart Google et termes détaillés, CPC « — » sans clic.
 ## Comments
 
 **2026-12-06, construction (agent) et contrôle (coordinateur).**
-- Livré dans la PR #21 : `lib/google/clusters.ts` (la lecture, sans directive),
+- Livré dans la PR #23 : `lib/google/clusters.ts` (la lecture, sans directive),
   `module-clusters.tsx`, `guide-clusters.tsx`, `groupes-liste.tsx`,
   `lien-garde-etat.tsx`. Le graphe Obsidian (`groupes-graphe.tsx`) est retiré,
   sans reste dans le code.
