@@ -81,6 +81,40 @@ fait remarquer qu'il fallait l'augmenter.
 _Avoid_: Ad set, ad group, adset — le nom de la régie ne s'affiche pas ; il ne
 survit que dans les colonnes techniques (`adset_name`, `ad_group_name`).
 
+**Enveloppe** :
+Le montant publicitaire total que le client se fixe pour une année civile. Le
+seul montant qui porte ce nom.
+_Avoid_: Budget — le mot désigne déjà ce qui est posé sur les campagnes chez
+Meta et Google ; enveloppe d'un Poste — c'est son Allocation.
+
+**Allocation** :
+La part de l'Enveloppe qu'un Poste réserve. Enveloppe moins la somme des
+Allocations : le **reste à allouer** de l'année. Il peut être négatif — on
+brouillonne un plan, la page le montre, elle ne bloque pas.
+_Avoid_: Budget du poste, enveloppe du poste.
+
+**Poste** :
+Une part de l'enveloppe de l'année que le client réserve à une intention —
+« Winter, 5 000 CHF, novembre–décembre », « Notoriété, 6 000 CHF, toute
+l'année ». Il porte **son Allocation et ses propres dates**, saisies à la main
+à sa création, avant toute Campagne : on sait tôt qu'on veut travailler en fin
+d'année, bien avant de savoir avec quelles campagnes. Les Campagnes réelles s'y rangent ensuite — une
+Campagne dans un seul Poste — et **ses dates couvrent toujours les leurs** : une
+Campagne rangée qui commence plus tôt ou finit plus tard l'étend, et on ne peut
+pas le resserrer en deçà. Un Poste est un **plan du client**, pas un
+regroupement de mesures : il ne juge rien.
+_Avoid_: Thème, thématique, groupe, section — le Thème a été retiré du produit
+(2026-09-30) et regroupait des campagnes pour les juger ; « groupe » est pris
+par le Groupe d'annonces.
+
+**Non rangées** :
+La ligne qui réunit les Campagnes de l'année qu'aucun Poste ne contient. Leur
+dépense consomme l'Enveloppe comme les autres : la somme des Postes et des Non
+rangées vaut toujours, au franc près, la dépense réelle de l'année.
+_Avoid_: Autres, divers, hors plan — « hors plan » laisse croire qu'elles ne
+comptent pas.
+
+
 **Vues par personne** :
 Combien de fois la même personne a revu une Annonce sur la semaine. Pulse
 n'affiche **jamais** ce nombre tel quel : il affiche un **minimum** (« au moins

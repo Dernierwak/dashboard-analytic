@@ -384,3 +384,31 @@ Rien ici n'est abandonné : c'est ce qu'on reprend quand la base est propre.
   boosté) ; l'hebdo doit le reprendre quand il parle d'Instagram (David,
   2026-11-06, `.scratch/instagram/spec.md` § Vocabulaire). Refaire l'onglet
   est un chantier à part.
+
+## Relevé en grillant la page Budget (2026-12-01)
+
+- **La Prévision — une campagne écrite dans Pulse avant d'exister chez Meta ou
+  Google.** Elle aurait permis de découper un Poste (« Winter, 5 000 ») en lignes
+  datées avant que les campagnes soient créées, puis de comparer ligne prévue et
+  campagne réelle. Écartée par David : un Poste ne contient que des Campagnes
+  réelles, le plan d'avant leur création s'arrête au Poste. Si elle revient, la
+  difficulté connue est le rapprochement Prévision ↔ Campagne sans le rendre
+  pénible à chaque création.
+- **Le « début retenu » — une date de début posée dans Pulse pour une Campagne
+  relancée.** Elle aurait remplacé le début déclaré chez Meta ou Google pour
+  étendre le Poste et compter la dépense. Écartée par David : « ça crée trop
+  d'incertitudes ». La réponse retenue est de signaler la Campagne relancée et
+  d'écrire qu'une campagne neuve se lit proprement.
+- **`budget_remaining` de Meta.** Le fetcher de budgets le demande déjà à l'API
+  (`sources/meta/ads/fetchers/budgets.py`) et ne l'écrit nulle part. Il permettrait
+  de lire le planifié d'un budget total relancé (dépensé depuis la relance + ce qui
+  reste). Pas retenu pour la première version de la page Budget.
+- **Les ad sets en pause comptent dans le budget planifié Meta.** `_budget_des_adsets`
+  additionne tous les ad sets sans filtrer leur statut ni lire leurs dates. Correction
+  retenue dans le grill de la page Budget (2026-12-01).
+- **Essayer avant d'engager — une campagne d'essai dans le plan.** David, en
+  validant le prototype (2026-12-07) : « un moyen de planifier pour dire, qu'est-ce
+  qu'on ajoute si jamais, pour essayer, pour voir ». Une ligne hypothétique dans un
+  Poste, qui bouge le planifié sans exister chez Meta ni Google. À reprendre plus
+  tard : elle rouvre la question de la Prévision, écartée au grill, et doit se
+  distinguer sans ambiguïté d'un chiffre mesuré (§7).
