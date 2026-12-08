@@ -2841,7 +2841,7 @@ ORDER BY (etat = '✓'), famille, objet;
 -- Deux contrôles qui ne tiennent pas dans le tableau ci-dessus, à lancer à part
 -- le jour où le partage d'équipe pose question :
 --
---   A) Ce que l'invité peut lire — doit lister les 26 tables de la section 15.
+--   A) Ce que l'invité peut lire — doit lister les 27 tables de la section 15.
 --      (Mesuré le 2026-10-03 sur un PostgreSQL local, après l'arrivée de
 --      meta_ads_creatives et meta_ads_creative_assets : 19 tables distinctes
 --      portent une politique `partage_*`. Le ticket 03 Google Ads en ajoute
@@ -2850,8 +2850,9 @@ ORDER BY (etat = '✓'), famille, objet;
 --      22 ; le ticket 09 ajoute google_ads_search_terms, d'où 23 ; le ticket
 --      10 ajoute google_ads_search_term_clusters, d'où 24 ; le ticket 08
 --      ajoute google_ads_ad_contents, d'où 25 ; les vues enregistrées
---      ajoutent vues_enregistrees, d'où 26 — compté sur la liste, pas
---      mesuré sur une base.)
+--      ajoutent vues_enregistrees, d'où 26 ; le ticket 23 Meta ajoute
+--      meta_reach_periods, d'où 27 — compté sur la liste, pas mesuré sur
+--      une base.)
 --      SELECT tablename, policyname FROM pg_policies
 --      WHERE schemaname = 'public' AND policyname LIKE 'partage_%'
 --      ORDER BY tablename, policyname;
