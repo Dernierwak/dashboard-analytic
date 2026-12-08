@@ -1,8 +1,8 @@
 -- ============================================================================
--- 028_les_postes_du_plan_budget.sql
+-- 031_les_postes_du_plan_budget.sql
 --
 -- La page Budget devient un plan (`.scratch/budget/map.md`, ticket 01 de
--- `.scratch/budget/tickets/`). Ce fichier est reporté TEL QUEL en section 28
+-- `.scratch/budget/tickets/`). Ce fichier est reporté TEL QUEL en section 31
 -- de `000_run_me_all.sql` : jouer l'un ou l'autre installe la même chose.
 --
 -- Ajout seul : aucun DROP, DELETE ni TRUNCATE. Rejouable — `IF NOT EXISTS`,

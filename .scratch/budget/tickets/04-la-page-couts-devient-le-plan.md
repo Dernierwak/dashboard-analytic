@@ -46,8 +46,8 @@ rangées qu'on range au survol. Tout ce qui se modifie s'enregistre.
 Chrome sur un vrai compte, relu en base ») est impossible tant que la
 migration 028 n'est pas appliquée. Tout le reste est construit et vérifié
 ci-dessous. À faire par David : jouer
-`saas/data/supabase/migrations/028_les_postes_du_plan_budget.sql` (ou la
-section 28 de `000_run_me_all.sql`), puis sur `/couts` créer un Poste, y ranger
+`saas/data/supabase/migrations/031_les_postes_du_plan_budget.sql` (ou la
+section 31 de `000_run_me_all.sql`), puis sur `/couts` créer un Poste, y ranger
 une Campagne, étirer une date, et relire `budget_postes` / `budget_rangements`.
 Aucun passage du worker n'est nécessaire : tout ce que la page écrit est relu
 immédiatement (seul le planifié Meta corrigé par le ticket 02 attend un

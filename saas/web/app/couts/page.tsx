@@ -46,8 +46,8 @@ export default async function CoutsPage({
       <main className="px-4 sm:px-6 lg:px-8 py-6 lg:py-9">
         <BandeauCommandes titre={`Ton plan ${donnees.annee}.`} />
         <p className="mt-6 text-[13px] text-muted max-w-[68ch] leading-relaxed">
-          Le plan Budget n&apos;est pas encore installé sur cette base : la section 28 du SQL
-          (000_run_me_all.sql, ou 028_les_postes_du_plan_budget.sql) n&apos;a pas été jouée.
+          Le plan Budget n&apos;est pas encore installé sur cette base : la section 31 du SQL
+          (000_run_me_all.sql, ou 031_les_postes_du_plan_budget.sql) n&apos;a pas été jouée.
           Rien n&apos;est perdu — la page s&apos;ouvre dès qu&apos;elle l&apos;est.
         </p>
       </main>

@@ -61,7 +61,7 @@
 --   27)    Instagram — instagram_stories, instagram_compte_jours.reach_story /
 --          interactions_story, bucket privé instagram-stories
 --          (instagram-stories, ticket 01)
---   28)    budget_postes, budget_rangements — les Postes du plan de l'année et
+--   31)    budget_postes, budget_rangements — les Postes du plan de l'année et
 --          le rangement des Campagnes (budget, ticket 01)
 --   21)   (volontairement absent — voir la section, il faut ta décision)
 --   14sexies) reco_news — DROP, retirée le 7 septembre 2026 (plus de recos
@@ -2365,8 +2365,8 @@ BEGIN
 END $$;
 
 -- ============================================================================
--- 28) LE PLAN BUDGET — budget_postes et budget_rangements. Voir
---     028_les_postes_du_plan_budget.sql (source de vérité, même contenu ; son
+-- 31) LE PLAN BUDGET — budget_postes et budget_rangements. Voir
+--     031_les_postes_du_plan_budget.sql (source de vérité, même contenu ; son
 --     en-tête dit pourquoi chaque contrainte vit dans la base). Ticket 01 de
 --     `.scratch/budget/tickets/`.
 --
@@ -2616,9 +2616,9 @@ WITH attendu(kind, obj, col) AS (VALUES
     ('c', 'instagram_compte_jours',           'reach_story'),            -- §27
     ('c', 'instagram_compte_jours',           'interactions_story'),     -- §27
     ('b', 'instagram-stories',                NULL),                     -- §27, privé
-    ('t', 'budget_postes',                    NULL),                     -- §28
-    ('t', 'budget_rangements',                NULL),                     -- §28
-    ('f', 'public.budget_plan_garde()',       NULL),                     -- §28
+    ('t', 'budget_postes',                    NULL),                     -- §31
+    ('t', 'budget_rangements',                NULL),                     -- §31
+    ('f', 'public.budget_plan_garde()',       NULL),                     -- §31
     -- ── Fonctions ──────────────────────────────────────────────────────────
     ('f', 'public.set_updated_at()',       NULL),
     ('f', 'public.a_acces(uuid)',          NULL),   -- §12

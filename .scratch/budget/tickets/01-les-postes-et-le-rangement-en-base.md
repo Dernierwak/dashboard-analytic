@@ -41,8 +41,8 @@ une politique ne voit que la ligne d'arrivée).
 ## Réponse (2026-12-07)
 
 **Fait.**
-- Migration `saas/data/supabase/migrations/028_les_postes_du_plan_budget.sql`,
-  reportée en **section 28** de `000_run_me_all.sql` (même corps ; en-tête,
+- Migration `saas/data/supabase/migrations/031_les_postes_du_plan_budget.sql`,
+  reportée en **section 31** de `000_run_me_all.sql` (même corps ; en-tête,
   liste « CE QU'IL INSTALLE » et requête de contrôle mises à jour : deux tables
   et la fonction `budget_plan_garde()`). **Non appliquée sur aucune base** :
   David la joue (fichier seul, ou `000_run_me_all.sql` en entier).
@@ -84,3 +84,14 @@ une politique ne voit que la ligne d'arrivée).
 appliqué comme partout ailleurs dans Pulse : écriture par `peut_editer`, donc
 un membre invité au rôle « Peut agir » (`editor`) peut aussi modifier le plan ;
 un « viewer » non. C'est ce que demande le critère RLS du ticket.
+
+## Comments
+
+**2026-12-08 — renumérotée de 28 en 31.** Au moment du commit, les sections
+26 à 29 de `000_run_me_all.sql` sont prises par la PR #22 (Meta + stories) et
+la session Google Ads réserve la 30. La migration devient
+`031_les_postes_du_plan_budget.sql`, reportée en section 31 ; références mises
+à jour dans le code (`actions-budget.ts`, `couts/page.tsx`, `lib/budget/donnees.ts`,
+`saas/web/CLAUDE.md`), la requête de contrôle et le harnais. Harnais 01
+(22 ok) et 03 (21 ok) et `tsc` relancés verts après le renommage. Au merge,
+vérifier qu'aucune autre branche n'a pris 31 entre-temps.

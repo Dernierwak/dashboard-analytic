@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCompteActif } from "@/lib/account";
 
 // Les écritures du plan Budget : les Postes et le rangement des Campagnes
-// (`.scratch/budget/tickets/01`, tables de la section 28 du SQL).
+// (`.scratch/budget/tickets/01`, tables de la section 31 du SQL).
 //
 // CHAQUE ACTION RELIT CE QU'ELLE A ÉCRIT AVANT DE DIRE « ENREGISTRÉ ». Un refus
 // RLS sur un UPDATE ou un DELETE ne lève rien : il touche zéro ligne
@@ -136,7 +136,7 @@ export async function modifierPoste(
   return { ok: true, id };
 }
 
-// Le rangement part en cascade (clé étrangère, section 28) : les Campagnes du
+// Le rangement part en cascade (clé étrangère, section 31) : les Campagnes du
 // Poste reviennent dans les Non rangées. Aucune Campagne n'est touchée.
 export async function supprimerPoste(id: string): Promise<Reponse> {
   const compte = await getCompteActif();

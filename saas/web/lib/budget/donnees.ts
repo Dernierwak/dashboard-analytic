@@ -221,7 +221,7 @@ export async function getPlan(anneeDemandee?: number): Promise<DonneesPlan> {
     .order("ordre", { ascending: true })
     .order("created_at", { ascending: true });
   // 42P01 (table absente) ou PGRST205 (inconnue du cache de PostgREST) : la
-  // section 28 n'a pas été jouée sur ce projet.
+  // section 31 n'a pas été jouée sur ce projet.
   if (postesRes.error) {
     const code = (postesRes.error as { code?: string }).code;
     if (code === "42P01" || code === "PGRST205") return { etat: "migration", annee };
