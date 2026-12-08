@@ -1,7 +1,10 @@
 # 17: Le module Clusters — le tableau du cluster, la vue d'ensemble, le module d'information
 
-**Status:** en revue — PR #23 (prête pour relecture), branche `google-ads/17-module-clusters-v2`.
-Pas encore `resolved` : ni regardé dans un navigateur, ni sur les vraies données.
+**Status:** prêt à fusionner — PR #23, branche `google-ads/17-module-clusters-v2`.
+Contrôles verts le 2026-12-08 (fusion d'essai avec #22 et #24 sans conflit, 13
+harnais TypeScript, `tsc`, build à 18 routes). Pas encore `resolved` : le rendu
+n'a pas été regardé dans un navigateur. Il se regarde après fusion, sur
+`/google?gm=clusters&gc=<campagne>`.
 **Bloqué par:** —
 **Couches:** lecture, page
 

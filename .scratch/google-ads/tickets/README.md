@@ -39,18 +39,25 @@ d'annonces (bloque la partie images du 08 ; même question que Meta).
 
 ## Deuxième vague : les clusters repensés (ticket 12, maquette v15, 2026-12-06)
 
-| # | Ticket | Bloqué par | Couches |
-|---|---|---|---|
-| 14 | [Les chiffres du mot-clé (`keyword_view`)](14-les-chiffres-du-mot-cle.md) | — | schéma, récolte |
-| 17 | [Le module Clusters : tableau, vue d'ensemble, information](17-le-module-clusters-tableau-et-vue-d-ensemble.md) | — | lecture, page |
-| 15 | [L'objectif de campagne et le rôle du mot-clé](15-objectif-de-campagne-et-role-du-mot-cle.md) | 14, 17 | schéma, écriture, page |
-| 16 | [Les positions de la carte](16-les-positions-de-la-carte.md) | 14 | traitement, schéma |
-| 18 | [La carte et la mini-carte](18-la-carte-et-la-mini-carte.md) | 16, 17 | page |
-| 19 | [Réparer la récolte des négatifs](19-reparer-la-recolte-des-negatifs.md) | 14 | récolte |
-| 13 | [Choisir la conversion](13-choisir-la-conversion.md) | grilling à faire | — |
-| 12 | L'avant / après (dans le [ticket 12](12-les-changements-lisibles-sur-la-courbe.md)) | 19, historique des clusters | — |
+| # | Ticket | Bloqué par | Couches | État |
+|---|---|---|---|---|
+| 14 | [Les chiffres du mot-clé (`keyword_view`)](14-les-chiffres-du-mot-cle.md) | — | schéma, récolte | resolved, PR #24 à fusionner |
+| 17 | [Le module Clusters : tableau, vue d'ensemble, information](17-le-module-clusters-tableau-et-vue-d-ensemble.md) | — | lecture, page | PR #23 à fusionner, rendu à voir |
+| 20 | [Tester l'historique des clusters](20-tester-l-historique-des-clusters.md) | — | recherche | resolved |
+| 19 | [Réparer la récolte des négatifs](19-reparer-la-recolte-des-negatifs.md) | — (part de `main`) | récolte | en cours |
+| 16 | [Les positions de la carte](16-les-positions-de-la-carte.md) | 19 (un ticket de schéma à la fois) | traitement, schéma | à faire |
+| 15 | [L'objectif de campagne et le rôle du mot-clé](15-objectif-de-campagne-et-role-du-mot-cle.md) | fusion de #23 (l'écran) | schéma, écriture, page | à faire |
+| 21 | [Afficher les chiffres du mot-clé](21-afficher-les-chiffres-du-mot-cle.md) | fusion de #23 et #24 | lecture, page | à faire |
+| 18 | [La carte et la mini-carte](18-la-carte-et-la-mini-carte.md) | 16, fusion de #23 | page | à faire |
+| 13 | [Choisir la conversion](13-choisir-la-conversion.md) | grilling à faire | — | — |
+| 12 | L'avant / après (dans le [ticket 12](12-les-changements-lisibles-sur-la-courbe.md)) | 19 ; lecture des semaines par le worker (ticket 20) | — | maquette validée |
 
-**Frontier** : 14 et 17 en parallèle. Ils ne partagent aucun fichier : le 14 est
-dans `saas/data/` et le schéma, le 17 dans `saas/web/`. Puis, l'un après
-l'autre, parce qu'ils touchent tous `000_run_me_all.sql` : le 15, le 16 et le
-19. Le 18 vient après le 16 et le 17. **Les branches partent de `main`.**
+**Numérotation des sections de `000_run_me_all.sql`** (accord entre chantiers,
+2026-12-08) : 26, 28 et 29 sont à Meta (PR #22), 27 aux stories Instagram, 31 au
+budget, 40 et plus à la page Sources. **Google Ads prend la 30 (ticket 14), puis
+32 à 39.**
+
+**Ordre** : un ticket de schéma à la fois. Le 19 part de `main` et ne dépend
+d'aucune PR ouverte. Le 16 suit. Le 15, le 21 et le 18 ont besoin de l'écran du
+17 : ils partent de `main` **une fois la #23 fusionnée**, sinon ils
+dupliqueraient son code. **Les branches partent de `main`.**

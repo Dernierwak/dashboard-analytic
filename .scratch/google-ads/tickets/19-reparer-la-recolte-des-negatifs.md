@@ -1,7 +1,7 @@
 # 19: Réparer la récolte des mots-clés négatifs
 
-**Status:** needs-triage
-**Bloqué par:** 14 (même parcours de récolte)
+**Status:** ready-for-agent
+**Bloqué par:** — (part de `main` ; la PR #24 touche aussi `sync.py` : ne modifier que le nécessaire)
 **Couches:** récolte
 
 Prérequis de l'avant / après (ticket 12 ; David : « réparer la récolte des

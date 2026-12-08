@@ -1,9 +1,10 @@
 # 14: Récolter les chiffres du mot-clé lui-même
 
-**Status:** vérifié en production, à fusionner — PR #24 (prête pour relecture),
-branche `google-ads/14-mots-cles`. Passe à `resolved` à la fusion. Tant qu'elle
-n'est pas fusionnée, le passage quotidien (qui tourne sur `main`) ne remplit pas
-la table.
+**Status:** resolved (2026-12-08). Réalisé et vérifié en production : la somme
+des mots-clés égale les totaux des 13 campagnes Search. PR #24 prête à fusionner
+(branche `google-ads/14-mots-cles`, section 30 du schéma). Tant qu'elle n'est
+pas fusionnée, le passage quotidien (qui tourne sur `main`) ne remplit pas la
+table. L'affichage des chiffres à l'écran est le ticket 21.
 Sorti du ticket 12. Il remplit le groupe « Mot-clé · rapport Google » du tableau
 du cluster (ticket 17, qui affiche « — » en attendant).
 **Couches:** schéma, récolte
