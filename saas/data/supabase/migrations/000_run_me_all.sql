@@ -38,7 +38,7 @@
 --          Panneau latéral (google-ads, ticket 08)
 --   3nonies) vues_enregistrees — les filtres d'une page gardés sous un nom
 --          (google-ads, vues enregistrées)
---   3decies) google_ads_keywords — les mots-clés × jour, tels que Google les
+--   30)    google_ads_keywords — les mots-clés × jour, tels que Google les
 --          compte (google-ads, ticket 14)
 --   3ter)  channel_budgets — le budget saisi, par mois et par canal
 --   4)     Tous les jetons Google dans connected_accounts (provider='google')
@@ -1145,7 +1145,7 @@ CREATE POLICY "vues_delete_own" ON public.vues_enregistrees
 
 
 -- ============================================================================
--- 3decies) GOOGLE ADS — les mots-clés × jour, chiffres du rapport Google
+-- 30) GOOGLE ADS — les mots-clés × jour, chiffres du rapport Google
 --       (ticket 14 de la construction Google Ads).
 --
 --       Lu dans `keyword_view` (`fetchers/mots_cles.py`). La somme des termes
@@ -2062,7 +2062,7 @@ DECLARE
         'google_ads_asset_group_insights',
         -- les termes de recherche (section 3sexies)
         'google_ads_search_terms',
-        -- les mots-clés tels que Google les compte (section 3decies)
+        -- les mots-clés tels que Google les compte (section 30)
         'google_ads_keywords',
         -- les Clusters de Google (section 3septies)
         'google_ads_search_term_clusters',
@@ -2682,9 +2682,9 @@ WITH attendu(kind, obj, col) AS (VALUES
     ('c', 'google_ads_search_terms',          'search_term'),            -- §3sexies
     ('c', 'google_ads_search_terms',          'keyword_text'),           -- §3sexies
     ('c', 'google_ads_search_terms',          'search_term_match_type'), -- §3sexies
-    ('t', 'google_ads_keywords',              NULL),                     -- §3decies
-    ('c', 'google_ads_keywords',              'criterion_id'),           -- §3decies
-    ('c', 'google_ads_keywords',              'keyword_match_type'),     -- §3decies
+    ('t', 'google_ads_keywords',              NULL),                     -- §30
+    ('c', 'google_ads_keywords',              'criterion_id'),           -- §30
+    ('c', 'google_ads_keywords',              'keyword_match_type'),     -- §30
     ('t', 'google_ads_search_term_clusters',  NULL),                     -- §3septies
     ('c', 'google_ads_search_term_clusters',  'category_label'),         -- §3septies
     ('c', 'google_ads_search_term_clusters',  'terms'),                  -- §3septies
