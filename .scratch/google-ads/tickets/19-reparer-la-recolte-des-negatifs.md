@@ -1,6 +1,6 @@
 # 19: Réparer la récolte des mots-clés négatifs
 
-**Status:** construit — PR #25, branche `google-ads/19-negatifs`. Contrôles verts (fusion d'essai avec #22, #24, #23). Vérification en production en cours (passage du worker sur la branche).
+**Status:** resolved (2026-12-08). PR #25 prête à fusionner (branche `google-ads/19-negatifs`). Vérifié en production : 39 négatifs en base (0 avant), chacun avec son type de correspondance ; contrôles verts sur la fusion d'essai avec #22, #24 et #23. Limite : Google dit qu'une liste partagée a changé, jamais quels négatifs. 65 anciens changements (hors des 30 jours de change_event) n'ont pas d'extra_data.motcle.
 **Bloqué par:** — (part de `main` ; la PR #24 touche aussi `sync.py` : ne modifier que le nécessaire)
 **Couches:** récolte
 
