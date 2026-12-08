@@ -1,6 +1,6 @@
 # 16: Les positions de la carte des clusters
 
-**Status:** ready-for-agent
+**Status:** construit — PR #26, branche `google-ads/16-positions`, section 32. Harnais verts. Attend que la section 32 soit jouée en production (refusé au coordinateur par le contrôle des permissions : à faire par David), puis un passage du worker. Pas encore `resolved`.
 **Bloqué par:** 14 (même fichier de schéma et même passage du worker)
 **Couches:** traitement, schéma
 

@@ -1,6 +1,6 @@
 # 19: Réparer la récolte des mots-clés négatifs
 
-**Status:** ready-for-agent
+**Status:** construit — PR #25, branche `google-ads/19-negatifs`. Contrôles verts (fusion d'essai avec #22, #24, #23). Vérification en production en cours (passage du worker sur la branche).
 **Bloqué par:** — (part de `main` ; la PR #24 touche aussi `sync.py` : ne modifier que le nécessaire)
 **Couches:** récolte
 
