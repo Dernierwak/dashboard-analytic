@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** open
+**Status:** en ligne — à confirmer après le prochain passage du worker (voir Réponse)
 
 **Demande (David, 2026-12-09, résumée) :**
 - Google Ads : budget journalier × jours entre début et fin = un planifié,

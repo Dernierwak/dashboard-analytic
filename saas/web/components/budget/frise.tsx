@@ -467,7 +467,7 @@ function LigneCampagne({
         <span />
         <span className="text-right text-[12.5px] tabular-nums text-muted">
           {c.deCote ? (
-            // Hors plan : son planifié n'entre dans aucun calcul, rien à régler.
+            // Hors des Postes : son planifié n'entre dans aucun calcul, rien à régler.
             <span className="text-faint">—</span>
           ) : c.planifie.valeur === null ? (
             <BulleInconnue c={c} alerte={alerte} />
@@ -663,7 +663,7 @@ function BlocNonRangees({ lecture, aujourdhui }: { lecture: LecturePlan; aujourd
   );
 }
 
-// LES MISES DE CÔTÉ — hors plan, repliées par défaut (David, 2026-12-09 : « un
+// LES MISES DE CÔTÉ — hors des Postes, repliées par défaut (David, 2026-12-09 : « un
 // module ancienne campagne… qu'on puisse le refermer… et on peut revenir
 // dessus »). Les anciennes y tombent d'elles-mêmes (`ancienne`, plan.ts) ; le
 // client y met ce qu'il trie plus tard. On en ressort en rangeant dans un
@@ -684,7 +684,7 @@ function BlocDeCote({ lecture, aujourdhui }: { lecture: LecturePlan; aujourdhui:
               <span className="block text-[14px] font-semibold text-muted">
                 Mises de côté <span className="font-normal text-faint tabular-nums">{dc.campagnes.length}</span>
               </span>
-              <span className="block text-[11.5px] text-faint truncate">Hors plan, à trier plus tard</span>
+              <span className="block text-[11.5px] text-faint truncate">À trier plus tard, comptent dans l&apos;Enveloppe</span>
             </span>
           </button>
           <span />

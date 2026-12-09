@@ -154,7 +154,7 @@ export type LecturePlan = {
   depense: number | null;
   postes: LecturePoste[];
   nonRangees: { campagnes: LectureCampagne[]; depense: number | null };
-  /** Hors plan : ni dans « À régler », ni dans les Non rangées. Leur dépense
+  /** Hors des Postes : ni dans « À régler », ni dans les Non rangées. Leur dépense
    *  compte toujours dans celle de l'année — l'argent est parti. */
   deCote: { campagnes: LectureCampagne[]; depense: number | null };
   alertes: Alerte[];

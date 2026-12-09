@@ -108,11 +108,21 @@ _Avoid_: Thème, thématique, groupe, section — le Thème a été retiré du p
 par le Groupe d'annonces.
 
 **Non rangées** :
-La ligne qui réunit les Campagnes de l'année qu'aucun Poste ne contient. Leur
-dépense consomme l'Enveloppe comme les autres : la somme des Postes et des Non
-rangées vaut toujours, au franc près, la dépense réelle de l'année.
+La ligne qui réunit les Campagnes de l'année qu'aucun Poste ne contient et qui
+ne sont pas mises de côté. Leur dépense consomme l'Enveloppe comme les autres :
+la somme des Postes, des Non rangées et des Mises de côté vaut toujours, au
+franc près, la dépense réelle de l'année.
 _Avoid_: Autres, divers, hors plan — « hors plan » laisse croire qu'elles ne
 comptent pas.
+
+**Mises de côté** :
+Les Campagnes que le client ne veut pas ranger maintenant : à trier plus tard,
+ou trop anciennes pour l'intéresser. Une **ancienne** campagne — lancée avant
+l'année, plus en diffusion, rien dépensé dans l'année — y tombe d'elle-même.
+Elles ne sont dans aucun Poste et ne remontent pas dans « À régler », mais leur
+dépense compte dans l'Enveloppe. On en sort en rangeant la Campagne dans un
+Poste.
+_Avoid_: archivées, exclues, ignorées, hors plan — leur dépense compte.
 
 
 **Vues par personne** :

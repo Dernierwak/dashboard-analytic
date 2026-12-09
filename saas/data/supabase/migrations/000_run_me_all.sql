@@ -2678,7 +2678,7 @@ END $$;
 ALTER TABLE public.budget_rangements ALTER COLUMN poste_id DROP NOT NULL;
 
 COMMENT ON COLUMN public.budget_rangements.poste_id IS
-    'NULL = campagne mise de côté (hors plan, dépense toujours comptée dans l''Enveloppe).';
+    'NULL = campagne mise de côté (hors des Postes, dépense toujours comptée dans l''Enveloppe).';
 
 -- ============================================================================
 -- CONTRÔLE — juste avant la toute fin du fichier. Un `NOTIFY pgrst, 'reload
