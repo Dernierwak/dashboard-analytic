@@ -21,6 +21,7 @@ import { JournalOuvert } from "@/components/meta/journal-ouvert";
 import { LectureAnnonce } from "@/components/meta/lecture-annonce";
 import { Onglets } from "@/components/meta/onglets";
 import { PanneauLateral } from "@/components/meta/panneau";
+import { PorteeEtFrequence } from "@/components/meta/portee";
 import { SelecteurVue } from "@/components/meta/selecteur-vue";
 import { TableauDetaille } from "@/components/meta/tableau";
 import { Tendance } from "@/components/meta/tendance";
@@ -28,6 +29,7 @@ import { TrouDeRecolte } from "@/components/trou-recolte";
 import { getDonneesMeta } from "@/lib/meta/donnees";
 import { joursMarques, marquesElement, ongletDemandeDe, panneauDe, type Portee } from "@/lib/meta/changements";
 import { lienMeta, SANS_PANNEAU, sansJournal, type Params } from "@/lib/meta/liens";
+import { bornes } from "@/lib/meta/lecture";
 
 export const dynamic = "force-dynamic";
 
@@ -122,6 +124,12 @@ export default async function MetaPage({ searchParams }: { searchParams: Params 
           marques={marques}
           params={params}
         />
+        {/* Vue Notoriété seulement (`meta.portee` est `null` ailleurs). Sous la
+            Tendance : elle montre les impressions jour par jour, ce module dit
+            à combien de personnes elles correspondent sur la période entière. */}
+        {meta.portee && (
+          <PorteeEtFrequence portee={meta.portee} sujet={sujet} bornes={bornes(periode.debut, periode.fin)} />
+        )}
         <Comparaison
           comparaison={comparaison}
           dates={dates}

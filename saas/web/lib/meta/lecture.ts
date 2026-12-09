@@ -332,7 +332,8 @@ export function moisVoisin(cle: string, delta: number): string {
 
 // ── Les campagnes, par leur ID ───────────────────────────────────────────────
 
-const PREFIXE_SANS_ID = "sans-id:";
+/** Exporté pour `portee.ts` : une sélection sans ID Meta n'a pas de portée à demander. */
+export const PREFIXE_SANS_ID = "sans-id:";
 
 /** Une ligne sans ID garde son propre nom comme clé, PRÉFIXÉ : elle ne peut
  *  donc jamais tomber sur la clé d'une campagne qui a un ID, même homonyme. */
@@ -758,7 +759,7 @@ export function ecart(courant: number | null, avant: number | null): number | nu
 // `lib/jour-de-travail.ts`). Séparateur de milliers : l'espace fine insécable.
 
 export const TIRET = "—";
-const ESPACE_FINE = " ";
+export const ESPACE_FINE = " ";
 
 export function nombre(v: number, decimales = 0): string {
   const [entier, frac] = Math.abs(v).toFixed(decimales).split(".");

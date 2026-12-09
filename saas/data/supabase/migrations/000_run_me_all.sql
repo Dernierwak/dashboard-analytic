@@ -62,9 +62,16 @@
 --          connected_accounts.premier_passage_instagram_le (instagram-construction, 06)
 --   25)    google_ads_insights — le type de campagne et trois colonnes de
 --          conversion (google-ads, ticket 02)
+--   26)    meta_campaign_config.objective — l'objectif déclaré de la campagne ;
+--          connected_accounts.meta_ad_account_id / _name — le compte
+--          publicitaire Meta CHOISI (meta-ads, tickets 21 et 22)
 --   27)    Instagram — instagram_stories, instagram_compte_jours.reach_story /
 --          interactions_story, bucket privé instagram-stories
 --          (instagram-stories, ticket 01)
+--   28)    meta_reach_periods — la portée et la fréquence Meta d'une période
+--          entière (meta-ads, ticket 23)
+--   29)    connected_accounts.jeton_expire_le — l'échéance du jeton, pour
+--          prévenir AVANT la panne (recolte, ticket 05)
 --   31)    budget_postes, budget_rangements — les Postes du plan de l'année et
 --          le rangement des Campagnes (budget, ticket 01)
 --   21)   (volontairement absent — voir la section, il faut ta décision)
@@ -322,6 +329,61 @@ ALTER TABLE public.meta_campaign_config
 -- n'est jamais rattachée par son nom à une autre.
 ALTER TABLE public.meta_campaign_config
     ADD COLUMN IF NOT EXISTS campaign_id text;
+
+-- ============================================================================
+-- 28) meta_reach_periods — la portée et la fréquence Meta d'une PÉRIODE
+--     (`.scratch/meta-ads/tickets/23-…` ; `BACKLOG.md`, « La portée et la
+--     fréquence du dashboard Meta »).
+--
+--     Une ligne = ce que Meta rend pour UNE période entière, à UN niveau. La
+--     portée compte des personnes uniques dédupliquées sur la période : elle
+--     ne se reconstitue pas depuis les lignes par jour de `meta_ads_insights`,
+--     et deux lignes de cette table ne s'additionnent JAMAIS (ni deux périodes,
+--     ni deux campagnes — une même personne peut être dans les deux).
+--
+--     `level` : `account`, `campaign` ou `adset`, les trois filtres du Bandeau.
+--     `object_id` : l'ID Meta de la campagne ou du groupe d'annonces ; chaîne
+--     vide au niveau compte (une clé primaire ne porte pas de NULL).
+--     `reach`, `frequency`, `impressions` : NULLABLES, sans DEFAULT. NULL = Meta
+--     ne l'a pas rendu, jamais 0 (`CLAUDE.md` §7). `frequency` est celle de
+--     Meta, recopiée, pas un quotient recalculé.
+--
+--     Tant que cette section n'est pas jouée, rien ne casse : la récolte dit
+--     « portée meta KO » et continue, la page écrit pourquoi le module est vide.
+--
+--     Table neuve, RLS posée ici, et ajoutée à la liste 15.1 (un invité lit la
+--     portée comme les autres chiffres). ELLE EST CRÉÉE ICI, AVANT LA SECTION
+--     15.1, et non à son numéro : la boucle du partage saute une table qui
+--     n'existe pas encore, et l'invité n'aurait la portée qu'au second rejeu.
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.meta_reach_periods (
+    user_id     uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    level       text NOT NULL CHECK (level IN ('account', 'campaign', 'adset')),
+    object_id   text NOT NULL DEFAULT '',
+    date_start  date NOT NULL,
+    date_end    date NOT NULL,
+    reach       bigint,
+    frequency   numeric,
+    impressions bigint,
+    fetched_at  timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, level, object_id, date_start, date_end)
+);
+
+ALTER TABLE public.meta_reach_periods ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "meta_reach_periods_select_own" ON public.meta_reach_periods;
+DROP POLICY IF EXISTS "meta_reach_periods_insert_own" ON public.meta_reach_periods;
+DROP POLICY IF EXISTS "meta_reach_periods_update_own" ON public.meta_reach_periods;
+DROP POLICY IF EXISTS "meta_reach_periods_delete_own" ON public.meta_reach_periods;
+CREATE POLICY "meta_reach_periods_select_own" ON public.meta_reach_periods
+    FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "meta_reach_periods_insert_own" ON public.meta_reach_periods
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "meta_reach_periods_update_own" ON public.meta_reach_periods
+    FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "meta_reach_periods_delete_own" ON public.meta_reach_periods
+    FOR DELETE USING (auth.uid() = user_id);
 
 -- ── Google Ads : insights par campagne × jour, et config par campagne ───────
 CREATE TABLE IF NOT EXISTS public.google_ads_insights (
@@ -1990,6 +2052,8 @@ DECLARE
         -- régies publicitaires
         'meta_ads_insights', 'google_ads_insights', 'google_ads_ad_insights',
         'meta_campaign_config', 'google_campaign_config',
+        -- la portée et la fréquence Meta d'une période (section 28)
+        'meta_reach_periods',
         -- la règle « sans valeur » de la page Google (section 3quater)
         'google_ads_conversion_actions', 'google_ads_conversions_by_action',
         -- les Groupes d'éléments PMax (section 3quinquies)
@@ -2513,6 +2577,68 @@ BEGIN
 END $$;
 
 -- ============================================================================
+-- 26) Meta — l'objectif déclaré de la campagne, et le compte publicitaire CHOISI
+--     (`.scratch/meta-ads/tickets/21-…` et `22-…`).
+--
+--     `meta_campaign_config.objective` : l'objectif que l'annonceur a déclaré en
+--     créant la campagne, recopié BRUT (`OUTCOME_TRAFFIC`, `OUTCOME_SALES`…),
+--     comme `advertising_channel_type` côté Google (§25). `/campaigns` le
+--     rendait déjà et on le jetait (`BACKLOG.md`, « Trier les campagnes par
+--     leur objectif déclaré »). NULL = pas lu (ligne écrite avant ce ticket)
+--     ou non rendu par Meta, jamais un objectif supposé (`CLAUDE.md` §7).
+--     La colonne est ÉCRITE, elle n'est lue par aucun écran : la carte
+--     meta-ads a décidé qu'on ne filtre pas sur l'objectif, et cette section
+--     ne revient pas dessus.
+--
+--     `connected_accounts.meta_ad_account_id` (`act_…`) et
+--     `meta_ad_account_name` : le compte publicitaire que le client a désigné
+--     sur la page Connexions. Tant qu'ils sont NULL, la récolte lit le PREMIER
+--     compte que `/me/adaccounts` rend — le comportement d'avant, et le
+--     journal le dit. Ce ne sont pas des secrets, mais ils vivent sur la table
+--     des jetons : elle n'est partagée avec aucun invité (§12, 15.2).
+--
+--     Tant que cette section n'est pas jouée, rien ne casse : la récolte écrit
+--     les statuts sans l'objectif (`sync.py`, `objectif_present`) et lit le
+--     premier compte ; la page Connexions ne propose pas le choix.
+--
+--     Ajout seul. RLS déjà posée sur les deux tables.
+-- ============================================================================
+
+ALTER TABLE public.meta_campaign_config
+    ADD COLUMN IF NOT EXISTS objective text DEFAULT NULL;
+
+ALTER TABLE public.connected_accounts
+    ADD COLUMN IF NOT EXISTS meta_ad_account_id   text DEFAULT NULL,
+    ADD COLUMN IF NOT EXISTS meta_ad_account_name text DEFAULT NULL;
+
+-- ============================================================================
+-- 29) L'ÉCHÉANCE D'UN JETON — prévenir avant la panne, pas après
+--     (`.scratch/recolte/tickets/05-l-echeance-se-dit-avant-la-panne.md`).
+--
+--     La section 4bis dit qu'un jeton est MORT. Celle-ci porte la date à
+--     laquelle il mourra, que la récolte lit déjà à chaque passage
+--     (`sources/meta/auth/token.py`, `/debug_token` : la plus proche de
+--     `expires_at` et `data_access_expires_at`) et qu'elle jetait.
+--
+--     `jeton_expire_le` — NULL = échéance non communiquée par la plateforme,
+--     ou jamais lue. JAMAIS une date supposée (`CLAUDE.md` §7) : Google ne
+--     donne aucune échéance à un refresh token, la colonne reste donc NULL sur
+--     sa ligne, et la page le dit au lieu d'afficher une date.
+--
+--     Écrite par le worker à chaque passage où le jeton est valide ; remise à
+--     NULL par la reconnexion (`saas/web/app/comptes/actions.ts`), puisque la
+--     date décrit l'ancien jeton. Lue par la page Connexions et par le rapport
+--     hebdo, pour le propriétaire seulement : `connected_accounts` n'est
+--     partagée avec aucun invité (§12, 15.2).
+--
+--     Tant que cette section n'est pas jouée, rien ne casse : la récolte
+--     n'écrit pas l'échéance, les deux pages n'en parlent pas.
+--     Ajout seul. RLS déjà posée.
+-- ============================================================================
+
+ALTER TABLE public.connected_accounts
+    ADD COLUMN IF NOT EXISTS jeton_expire_le timestamptz DEFAULT NULL;
+
 -- 31) LE PLAN BUDGET — budget_postes et budget_rangements. Voir
 --     031_les_postes_du_plan_budget.sql (source de vérité, même contenu ; son
 --     en-tête dit pourquoi chaque contrainte vit dans la base). Ticket 01 de
@@ -2771,6 +2897,12 @@ WITH attendu(kind, obj, col) AS (VALUES
     ('c', 'google_ads_insights',      'conversions_value'),    -- §25
     ('c', 'google_ads_insights',      'all_conversions'),      -- §25
     ('c', 'google_ads_insights',      'view_through_conversions'), -- §25
+    ('c', 'meta_campaign_config',     'objective'),            -- §26
+    ('c', 'connected_accounts',       'meta_ad_account_id'),   -- §26
+    ('c', 'connected_accounts',       'meta_ad_account_name'), -- §26
+    ('c', 'connected_accounts',       'jeton_expire_le'),      -- §29
+    ('t', 'meta_reach_periods',       NULL),                   -- §28
+    ('c', 'meta_reach_periods',       'frequency'),            -- §28
     ('t', 'google_ads_conversion_actions',    NULL),           -- §3quater
     ('t', 'google_ads_conversions_by_action', NULL),           -- §3quater
     ('c', 'google_ads_conversion_actions',    'always_use_default_value'), -- §3quater
@@ -2881,7 +3013,7 @@ ORDER BY (etat = '✓'), famille, objet;
 -- Deux contrôles qui ne tiennent pas dans le tableau ci-dessus, à lancer à part
 -- le jour où le partage d'équipe pose question :
 --
---   A) Ce que l'invité peut lire — doit lister les 26 tables de la section 15.
+--   A) Ce que l'invité peut lire — doit lister les 27 tables de la section 15.
 --      (Mesuré le 2026-10-03 sur un PostgreSQL local, après l'arrivée de
 --      meta_ads_creatives et meta_ads_creative_assets : 19 tables distinctes
 --      portent une politique `partage_*`. Le ticket 03 Google Ads en ajoute
@@ -2890,8 +3022,9 @@ ORDER BY (etat = '✓'), famille, objet;
 --      22 ; le ticket 09 ajoute google_ads_search_terms, d'où 23 ; le ticket
 --      10 ajoute google_ads_search_term_clusters, d'où 24 ; le ticket 08
 --      ajoute google_ads_ad_contents, d'où 25 ; les vues enregistrées
---      ajoutent vues_enregistrees, d'où 26 — compté sur la liste, pas
---      mesuré sur une base.)
+--      ajoutent vues_enregistrees, d'où 26 ; le ticket 23 Meta ajoute
+--      meta_reach_periods, d'où 27 — compté sur la liste, pas mesuré sur
+--      une base.)
 --      SELECT tablename, policyname FROM pg_policies
 --      WHERE schemaname = 'public' AND policyname LIKE 'partage_%'
 --      ORDER BY tablename, policyname;
