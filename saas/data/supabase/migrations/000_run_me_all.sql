@@ -34,10 +34,14 @@
 --          mot-clé déclencheur : le module Groupes de termes (google-ads, ticket 09)
 --   3septies) google_ads_search_term_clusters — les Clusters de Google sur 90
 --          jours, mode Clusters du même module (google-ads, ticket 10)
+--   32)    google_ads_term_positions — la position de chaque terme sur la
+--          carte des clusters (google-ads, ticket 16)
 --   3octies) google_ads_ad_contents — le contenu des annonces, lu dans le
 --          Panneau latéral (google-ads, ticket 08)
 --   3nonies) vues_enregistrees — les filtres d'une page gardés sous un nom
 --          (google-ads, vues enregistrées)
+--   30)    google_ads_keywords — les mots-clés × jour, tels que Google les
+--          compte (google-ads, ticket 14)
 --   3ter)  channel_budgets — le budget saisi, par mois et par canal
 --   4)     Tous les jetons Google dans connected_accounts (provider='google')
 --   4bis)  connected_accounts.a_reconnecter_* — le jeton mort, la reconnexion demandée
@@ -68,6 +72,8 @@
 --   27)    Instagram — instagram_stories, instagram_compte_jours.reach_story /
 --          interactions_story, bucket privé instagram-stories
 --          (instagram-stories, ticket 01)
+--   31)    budget_postes, budget_rangements — les Postes du plan de l'année et
+--          le rangement des Campagnes (budget, ticket 01)
 --   21)   (volontairement absent — voir la section, il faut ta décision)
 --   14sexies) reco_news — DROP, retirée le 7 septembre 2026 (plus de recos
 --          sur le compte entier — voir la section elle-même).
@@ -1006,6 +1012,73 @@ CREATE POLICY "gads_search_term_clusters_delete_own" ON public.google_ads_search
 
 
 -- ============================================================================
+-- 32) GOOGLE ADS — les positions de la carte des clusters
+--       (ticket 16 de la construction Google Ads).
+--
+--       Calculées à chaque passage, juste après la récolte des clusters
+--       (section 3septies), par `processed_data/term_positions.py` : TF-IDF
+--       sur les n-grammes de 3 à 4 lettres des termes, puis t-SNE en 2D,
+--       graine fixe. Aucun modèle de langage. Ce n'est pas une mesure : c'est
+--       une mise en page, qui rapproche les termes qui s'écrivent pareil.
+--
+--       Une ligne par campagne × cluster × terme listé par Google. `term` est
+--       le texte tel que Google le liste dans `terms` du cluster ; un même
+--       terme rangé dans deux clusters a la même position sur les deux lignes.
+--       `x`, `y` dans [0, 1]. Un cluster sans terme détaillé n'a pas de ligne
+--       (l'écran le dit « hors carte ») ; une campagne de moins de 5 termes
+--       non plus (pas de carte, le journal du passage dit pourquoi). Le niveau
+--       compte (`campaign_id = ''` des clusters) n'a pas de carte.
+--       `window_end` = celle des clusters qui ont servi au calcul ; upsert
+--       sans effacement, comme les clusters : une ligne qui n'a pas été
+--       recalculée garde son ancienne `window_end`, et l'écran ne lit que les
+--       positions dont la `window_end` est celle des clusters qu'il affiche.
+--       `computed_at` = l'instant du calcul, le même pour tout un passage.
+--
+--       Ici, AVANT la section 15, pour la boucle 15.1 (politiques `partage_*`) :
+--       un invité voit la même page Google que le propriétaire. Ajout seul.
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.google_ads_term_positions (
+    id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id      uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    campaign_id  text NOT NULL,
+    cluster_id   text NOT NULL,
+    term         text NOT NULL,
+    x            double precision NOT NULL CHECK (x >= 0 AND x <= 1),
+    y            double precision NOT NULL CHECK (y >= 0 AND y <= 1),
+    window_end   date NOT NULL,
+    computed_at  timestamptz NOT NULL,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    updated_at   timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT google_ads_term_positions_uq
+        UNIQUE (user_id, campaign_id, cluster_id, term)
+);
+
+CREATE INDEX IF NOT EXISTS idx_gads_term_positions_user_campaign_window
+    ON public.google_ads_term_positions (user_id, campaign_id, window_end DESC);
+
+DROP TRIGGER IF EXISTS trg_google_ads_term_positions_updated_at ON public.google_ads_term_positions;
+CREATE TRIGGER trg_google_ads_term_positions_updated_at
+    BEFORE UPDATE ON public.google_ads_term_positions
+    FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+ALTER TABLE public.google_ads_term_positions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "gads_term_positions_select_own" ON public.google_ads_term_positions;
+DROP POLICY IF EXISTS "gads_term_positions_insert_own" ON public.google_ads_term_positions;
+DROP POLICY IF EXISTS "gads_term_positions_update_own" ON public.google_ads_term_positions;
+DROP POLICY IF EXISTS "gads_term_positions_delete_own" ON public.google_ads_term_positions;
+CREATE POLICY "gads_term_positions_select_own" ON public.google_ads_term_positions
+    FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "gads_term_positions_insert_own" ON public.google_ads_term_positions
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gads_term_positions_update_own" ON public.google_ads_term_positions
+    FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gads_term_positions_delete_own" ON public.google_ads_term_positions
+    FOR DELETE USING (auth.uid() = user_id);
+
+
+-- ============================================================================
 -- 3octies) GOOGLE ADS — le contenu des annonces (« Lire » dans la Comparaison)
 --       (`.scratch/google-ads/spec.md` § « Les colonnes et tables nouvelles »
 --       et § « Panneau latéral » ; ticket 08 de la construction Google Ads ;
@@ -1142,6 +1215,72 @@ CREATE POLICY "vues_insert_own" ON public.vues_enregistrees
 CREATE POLICY "vues_update_own" ON public.vues_enregistrees
     FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "vues_delete_own" ON public.vues_enregistrees
+    FOR DELETE USING (auth.uid() = user_id);
+
+
+-- ============================================================================
+-- 30) GOOGLE ADS — les mots-clés × jour, chiffres du rapport Google
+--       (ticket 14 de la construction Google Ads).
+--
+--       Lu dans `keyword_view` (`fetchers/mots_cles.py`). La somme des termes
+--       de recherche (section 3sexies) ne remplace pas cette table : Google
+--       n'y détaille pas les termes à faible volume. Mesuré sans le jour en
+--       cours : sur une campagne Search à faible volume, les termes détaillés
+--       ne font que 51 % de ses clics.
+--
+--       Une ligne par mot-clé × jour. `criterion_id` est le même identifiant
+--       que `google_ads_search_terms.keyword_criterion_id`, unique dans son
+--       groupe d'annonces (d'où `ad_group_id` dans la clé). `keyword_text` et
+--       `keyword_match_type` sont NOT NULL DEFAULT '' : la récolte n'y écrit
+--       jamais NULL, une valeur que Google omet s'écrit ''.
+--       Mesures nullables, sans DEFAULT : NULL = non rendu par Google, jamais
+--       un zéro par défaut. Un jour que Google omet n'a pas de ligne.
+--       `numeric` sans échelle pour les conversions (fractionnaires).
+--
+--       Ici, AVANT la section 15, pour la boucle 15.1 (politiques `partage_*`) :
+--       un invité voit la même page Google que le propriétaire. Ajout seul.
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.google_ads_keywords (
+    id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id            uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    date_start         date NOT NULL,
+    campaign_id        text NOT NULL,
+    ad_group_id        text NOT NULL,
+    criterion_id       text NOT NULL,
+    keyword_text       text NOT NULL DEFAULT '',
+    keyword_match_type text NOT NULL DEFAULT '',
+    impressions        bigint,
+    clicks             bigint,
+    cost_micros        bigint,
+    conversions        numeric,
+    created_at         timestamptz NOT NULL DEFAULT now(),
+    updated_at         timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT google_ads_keywords_uq
+        UNIQUE (user_id, campaign_id, ad_group_id, criterion_id, date_start)
+);
+
+CREATE INDEX IF NOT EXISTS idx_gads_keywords_user_date
+    ON public.google_ads_keywords (user_id, date_start DESC);
+
+DROP TRIGGER IF EXISTS trg_google_ads_keywords_updated_at ON public.google_ads_keywords;
+CREATE TRIGGER trg_google_ads_keywords_updated_at
+    BEFORE UPDATE ON public.google_ads_keywords
+    FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+ALTER TABLE public.google_ads_keywords ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "gads_keywords_select_own" ON public.google_ads_keywords;
+DROP POLICY IF EXISTS "gads_keywords_insert_own" ON public.google_ads_keywords;
+DROP POLICY IF EXISTS "gads_keywords_update_own" ON public.google_ads_keywords;
+DROP POLICY IF EXISTS "gads_keywords_delete_own" ON public.google_ads_keywords;
+CREATE POLICY "gads_keywords_select_own" ON public.google_ads_keywords
+    FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "gads_keywords_insert_own" ON public.google_ads_keywords
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gads_keywords_update_own" ON public.google_ads_keywords
+    FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gads_keywords_delete_own" ON public.google_ads_keywords
     FOR DELETE USING (auth.uid() = user_id);
 
 
@@ -2128,8 +2267,12 @@ DECLARE
         'google_ads_asset_group_insights',
         -- les termes de recherche (section 3sexies)
         'google_ads_search_terms',
+        -- les mots-clés tels que Google les compte (section 30)
+        'google_ads_keywords',
         -- les Clusters de Google (section 3septies)
         'google_ads_search_term_clusters',
+        -- les positions de la carte des clusters (section 32)
+        'google_ads_term_positions',
         -- le contenu des annonces Google (section 3octies)
         'google_ads_ad_contents',
         -- les vues enregistrées des pages (section 3nonies)
@@ -2647,6 +2790,174 @@ BEGIN
 END $$;
 
 -- ============================================================================
+-- 31) LE PLAN BUDGET — budget_postes et budget_rangements. Voir
+--     031_les_postes_du_plan_budget.sql (source de vérité, même contenu ; son
+--     en-tête dit pourquoi chaque contrainte vit dans la base). Ticket 01 de
+--     `.scratch/budget/tickets/`.
+--
+--     Un Poste (nom, Allocation, dates saisies) dans le plan d'une année, et
+--     les Campagnes réelles qui y sont rangées — une Campagne dans un seul
+--     Poste par année, refusé par la base. Aucune date de Campagne écrite ici.
+--     L'Enveloppe reste dans channel_budgets (section 3ter).
+--
+--     Ajout seul, aucun DROP ni DELETE. RLS : lecture `a_acces`, écriture
+--     `peut_editer`, politiques nommées `budget_*` et hors de la liste 15.1
+--     (cette section passe après la 15, qui ne les trouverait pas au premier
+--     passage ; le contrôle A compte les `partage_*`).
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.budget_postes (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id     uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    annee       integer NOT NULL,
+    nom         text NOT NULL,
+    allocation  numeric(12, 2) NOT NULL DEFAULT 0,
+    debut       date NOT NULL,
+    fin         date NOT NULL,
+    ordre       integer NOT NULL DEFAULT 0,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    updated_at  timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT budget_postes_nom_chk        CHECK (length(btrim(nom)) > 0),
+    -- Une Allocation négative n'a pas de sens ; un RESTE négatif, si
+    -- (`CONTEXT.md`, Allocation) — il se calcule, il ne se stocke pas.
+    CONSTRAINT budget_postes_allocation_chk CHECK (allocation >= 0),
+    CONSTRAINT budget_postes_dates_chk      CHECK (fin >= debut),
+    CONSTRAINT budget_postes_annee_chk      CHECK (
+        debut >= make_date(annee, 1, 1) AND fin <= make_date(annee, 12, 31)
+    ),
+    -- Cible de la clé étrangère composite des rangements : c'est elle qui
+    -- garantit qu'un rangement porte le compte et l'année de son Poste.
+    CONSTRAINT budget_postes_cle_rangement_uq UNIQUE (id, user_id, annee)
+);
+
+CREATE INDEX IF NOT EXISTS idx_budget_postes_user_annee
+    ON public.budget_postes (user_id, annee, ordre);
+
+CREATE OR REPLACE TRIGGER trg_budget_postes_updated_at
+    BEFORE UPDATE ON public.budget_postes
+    FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+CREATE TABLE IF NOT EXISTS public.budget_rangements (
+    id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id      uuid NOT NULL,
+    annee        integer NOT NULL,
+    poste_id     uuid NOT NULL,
+    channel      text NOT NULL,
+    campaign_id  text NOT NULL,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT budget_rangements_channel_chk CHECK (channel IN ('meta', 'google')),
+    CONSTRAINT budget_rangements_campagne_chk CHECK (length(btrim(campaign_id)) > 0),
+    CONSTRAINT budget_rangements_une_fois_uq UNIQUE (user_id, annee, channel, campaign_id),
+    CONSTRAINT budget_rangements_poste_fk FOREIGN KEY (poste_id, user_id, annee)
+        REFERENCES public.budget_postes (id, user_id, annee) ON DELETE CASCADE
+);
+
+-- La suppression d'un Poste cherche ses rangements par `poste_id` : sans
+-- index, chaque suppression parcourt la table entière.
+CREATE INDEX IF NOT EXISTS idx_budget_rangements_poste
+    ON public.budget_rangements (poste_id);
+
+-- ── Le garde-fou que la RLS ne peut pas exprimer ────────────────────────────
+-- Compare l'AVANT et l'APRÈS, ce qu'une politique ne sait pas faire (même
+-- raison que `dashboard_members_garde`, section 12).
+CREATE OR REPLACE FUNCTION public.budget_plan_garde()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+    IF NEW.user_id IS DISTINCT FROM OLD.user_id THEN
+        RAISE EXCEPTION 'Une ligne du plan ne change pas de compte.'
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF NEW.annee IS DISTINCT FROM OLD.annee THEN
+        RAISE EXCEPTION 'Une ligne du plan ne change pas d''année.'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trg_budget_postes_garde
+    BEFORE UPDATE ON public.budget_postes
+    FOR EACH ROW EXECUTE FUNCTION public.budget_plan_garde();
+
+CREATE OR REPLACE TRIGGER trg_budget_rangements_garde
+    BEFORE UPDATE ON public.budget_rangements
+    FOR EACH ROW EXECUTE FUNCTION public.budget_plan_garde();
+
+-- ── RLS ─────────────────────────────────────────────────────────────────────
+ALTER TABLE public.budget_postes     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.budget_rangements ENABLE ROW LEVEL SECURITY;
+
+DO $$
+DECLARE
+    t text;
+BEGIN
+    IF to_regprocedure('public.a_acces(uuid)') IS NULL
+       OR to_regprocedure('public.peut_editer(uuid)') IS NULL THEN
+        RAISE EXCEPTION
+            'a_acces() / peut_editer() manquent : la section 12 n''a pas été jouée.';
+    END IF;
+
+    FOREACH t IN ARRAY ARRAY['budget_postes', 'budget_rangements'] LOOP
+        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+                       AND tablename = t AND policyname = t || '_select') THEN
+            EXECUTE format(
+                'CREATE POLICY %I ON public.%I FOR SELECT TO authenticated
+                 USING (public.a_acces(user_id))', t || '_select', t);
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+                       AND tablename = t AND policyname = t || '_insert') THEN
+            EXECUTE format(
+                'CREATE POLICY %I ON public.%I FOR INSERT TO authenticated
+                 WITH CHECK (public.peut_editer(user_id))', t || '_insert', t);
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+                       AND tablename = t AND policyname = t || '_update') THEN
+            EXECUTE format(
+                'CREATE POLICY %I ON public.%I FOR UPDATE TO authenticated
+                 USING (public.peut_editer(user_id))
+                 WITH CHECK (public.peut_editer(user_id))', t || '_update', t);
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+                       AND tablename = t AND policyname = t || '_delete') THEN
+            EXECUTE format(
+                'CREATE POLICY %I ON public.%I FOR DELETE TO authenticated
+                 USING (public.peut_editer(user_id))', t || '_delete', t);
+        END IF;
+    END LOOP;
+END $$;
+
+-- ============================================================================
+-- 31 bis) LES CAMPAGNES MISES DE CÔTÉ — un rangement sans Poste.
+--
+--     David, 2026-12-09 : les vieilles campagnes (année passée, sans fin,
+--     désactivées) encombrent les Non rangées. Il veut un module repliable
+--     « anciennes campagnes / à trier plus tard » où les mettre, sans les
+--     perdre. Ticket `.scratch/budget/tickets/05`.
+--
+--     POURQUOI DANS budget_rangements ET PAS UNE TABLE À PART : une campagne
+--     est dans UN SEUL endroit — un Poste OU de côté. L'unicité
+--     `budget_rangements_une_fois_uq` le garantit déjà ; deux tables
+--     demanderaient un déclencheur pour l'interdire d'être aux deux.
+--
+--     `poste_id` NULL = mise de côté. La clé étrangère composite
+--     (poste_id, user_id, annee) est en MATCH SIMPLE : une ligne dont
+--     `poste_id` est NULL n'est pas vérifiée, et le CASCADE d'un Poste
+--     supprimé ne la touche pas. RLS, politiques et garde-fou de la section 31
+--     valent pour elle sans changement.
+--
+--     Ce bloc ne fait qu'ASSOUPLIR une contrainte : aucune ligne touchée,
+--     rejouable (DROP NOT NULL sur une colonne déjà nullable ne fait rien).
+-- ============================================================================
+
+ALTER TABLE public.budget_rangements ALTER COLUMN poste_id DROP NOT NULL;
+
+COMMENT ON COLUMN public.budget_rangements.poste_id IS
+    'NULL = campagne mise de côté (hors des Postes, dépense toujours comptée dans l''Enveloppe).';
+
+-- ============================================================================
 -- CONTRÔLE — juste avant la toute fin du fichier. Un `NOTIFY pgrst, 'reload
 -- schema'` la suit (voir la note en toute fin de fichier) : ce n'est donc PLUS
 -- la dernière instruction, et le SQL editor de Supabase n'affiche que le
@@ -2748,10 +3059,16 @@ WITH attendu(kind, obj, col) AS (VALUES
     ('c', 'google_ads_search_terms',          'search_term'),            -- §3sexies
     ('c', 'google_ads_search_terms',          'keyword_text'),           -- §3sexies
     ('c', 'google_ads_search_terms',          'search_term_match_type'), -- §3sexies
+    ('t', 'google_ads_keywords',              NULL),                     -- §30
+    ('c', 'google_ads_keywords',              'criterion_id'),           -- §30
+    ('c', 'google_ads_keywords',              'keyword_match_type'),     -- §30
     ('t', 'google_ads_search_term_clusters',  NULL),                     -- §3septies
     ('c', 'google_ads_search_term_clusters',  'category_label'),         -- §3septies
     ('c', 'google_ads_search_term_clusters',  'terms'),                  -- §3septies
     ('c', 'google_ads_search_term_clusters',  'window_end'),             -- §3septies
+    ('t', 'google_ads_term_positions',        NULL),                     -- §32
+    ('c', 'google_ads_term_positions',        'term'),                   -- §32
+    ('c', 'google_ads_term_positions',        'window_end'),             -- §32
     ('t', 'google_ads_ad_contents',           NULL),                     -- §3octies
     ('c', 'google_ads_ad_contents',           'final_urls'),             -- §3octies
     ('c', 'google_ads_ad_contents',           'elements'),               -- §3octies
@@ -2764,6 +3081,10 @@ WITH attendu(kind, obj, col) AS (VALUES
     ('c', 'instagram_compte_jours',           'reach_story'),            -- §27
     ('c', 'instagram_compte_jours',           'interactions_story'),     -- §27
     ('b', 'instagram-stories',                NULL),                     -- §27, privé
+    ('t', 'budget_postes',                    NULL),                     -- §31
+    ('t', 'budget_rangements',                NULL),                     -- §31
+    ('f', 'public.budget_plan_garde()',       NULL),                     -- §31
+
     ('t', 'google_campaign_objectives',       NULL),                     -- §33
     ('c', 'google_campaign_objectives',       'objectif'),               -- §33
     ('t', 'google_keyword_roles',             NULL),                     -- §33
@@ -2850,7 +3171,7 @@ ORDER BY (etat = '✓'), famille, objet;
 -- Deux contrôles qui ne tiennent pas dans le tableau ci-dessus, à lancer à part
 -- le jour où le partage d'équipe pose question :
 --
---   A) Ce que l'invité peut lire — doit lister les 26 tables de la section 15.
+--   A) Ce que l'invité peut lire — doit lister les 27 tables de la section 15.
 --      (Mesuré le 2026-10-03 sur un PostgreSQL local, après l'arrivée de
 --      meta_ads_creatives et meta_ads_creative_assets : 19 tables distinctes
 --      portent une politique `partage_*`. Le ticket 03 Google Ads en ajoute
@@ -2859,8 +3180,9 @@ ORDER BY (etat = '✓'), famille, objet;
 --      22 ; le ticket 09 ajoute google_ads_search_terms, d'où 23 ; le ticket
 --      10 ajoute google_ads_search_term_clusters, d'où 24 ; le ticket 08
 --      ajoute google_ads_ad_contents, d'où 25 ; les vues enregistrées
---      ajoutent vues_enregistrees, d'où 26 — compté sur la liste, pas
---      mesuré sur une base.)
+--      ajoutent vues_enregistrees, d'où 26 ; le ticket 14 ajoute
+--      google_ads_keywords, d'où 27 — compté sur la liste, pas mesuré sur
+--      une base.)
 --      SELECT tablename, policyname FROM pg_policies
 --      WHERE schemaname = 'public' AND policyname LIKE 'partage_%'
 --      ORDER BY tablename, policyname;

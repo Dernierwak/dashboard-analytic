@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from saas.data.fetch_data.sources.google.client import AccesGoogle
-from saas.data.fetch_data.sources.google.ads.fetchers._query import BASE, entetes, fin_declaree, micros
+from saas.data.fetch_data.sources.google.ads.fetchers._query import BASE, entetes, fin_declaree, jour_declare, micros
 from saas.data.fetch_data.shared import http_client as http
 from saas.data.fetch_data.shared.date_ranges import Fenetre
 
@@ -29,7 +29,7 @@ def fetch_campaign_budgets(
     """
     query = """
         SELECT campaign.id, campaign.name, campaign.status,
-               campaign.start_date, campaign.end_date,
+               campaign.start_date_time, campaign.end_date_time,
                campaign_budget.amount_micros, campaign_budget.total_amount_micros,
                campaign_budget.period
         FROM campaign
@@ -62,8 +62,8 @@ def fetch_campaign_budgets(
                 "campaign_id":   cid,
                 "campaign_name": camp.get("name", ""),
                 "status":        camp.get("status", ""),
-                "start_date":    camp.get("startDate") or camp.get("start_date") or None,
-                "end_date":      fin_declaree(camp.get("endDate") or camp.get("end_date")),
+                "start_date":    jour_declare(camp.get("startDateTime") or camp.get("start_date_time")),
+                "end_date":      fin_declaree(camp.get("endDateTime") or camp.get("end_date_time")),
                 "daily_budget":  None if total else journalier,
                 "total_budget":  total,
             })

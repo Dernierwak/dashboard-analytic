@@ -2,3 +2,7 @@ supabase>=2.0.0
 pandas>=2.0.0
 requests>=2.31.0
 Pillow>=9.1.0
+# La carte des clusters Google (ticket 16) : TF-IDF + t-SNE. Borné à la série
+# 1.6 : une autre version du t-SNE peut placer autrement les mêmes termes, et
+# la carte sauterait d'un passage à l'autre sans que rien n'ait changé.
+scikit-learn~=1.6.1
