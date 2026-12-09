@@ -18,7 +18,8 @@ import {
   type Niveau,
 } from "@/lib/google/comparaison";
 import { DEVISE, METRIQUES, TIRET, dateBulle, formaterValeur, nombre, type CleMetrique } from "@/lib/google/lecture";
-import { lienGoogle, type Params } from "@/lib/google/liens";
+import { lienGoogle, SANS_PANNEAU, type Params } from "@/lib/google/liens";
+import { NOM_NIVEAU } from "@/lib/google/tableau";
 
 // ── MODULE 4 · LA COMPARAISON ────────────────────────────────────────────────
 //
@@ -39,9 +40,10 @@ import { lienGoogle, type Params } from "@/lib/google/liens";
 // désignent rien dans l'autre (user story 44). On coche autant de lignes qu'on
 // veut (David, 2026-11-12 : « pas que ce soit maximum 5 »).
 //
-// Pas d'« Aperçu » sur une annonce : il arrive avec le ticket 08 (Lire une
-// annonce), qui récolte son contenu. Avant lui il n'y aurait rien à ouvrir, et
-// une cible inerte promettrait ce que la page ne fait pas.
+// « Lire » sur chaque annonce (user story 45), distinct de la case : ouvre le
+// Panneau latéral sur son contenu (`components/google/lecture-annonce.tsx`).
+// Ni un groupe d'annonces ni un Groupe d'éléments n'a de « Lire » : ils
+// n'ouvrent rien (carte, issue 12).
 
 export function Comparaison({
   comparaison: c,
@@ -130,8 +132,9 @@ function Pastilles({ nom, choix }: { nom: string; choix: { cle: string; texte: s
 
 // Le type, le niveau, puis DEUX métriques dans un menu chacune, comme Meta :
 // la première classe la liste, place les lignes à l'horizontale et trace le
-// premier graphe ; la seconde, la verticale et le second graphe. Les métriques
-// offertes sont celles de la vue (spec : « deux métriques de la vue »).
+// premier graphe ; la seconde, la verticale et le second graphe. Le menu les
+// offre TOUTES, rangées par vue, comme Meta (David, 2026-11-12) ; la vue ne
+// donne que la paire de départ.
 function Reglages({ c, params }: { c: DonneesComparaison; params: Params }) {
   // Le pré-cochage : `comparer` retiré dès que type ou niveau change.
   const repartir = { comparer: null };
@@ -196,29 +199,34 @@ function Reglages({ c, params }: { c: DonneesComparaison; params: Params }) {
                 id={id}
                 className="absolute left-0 top-full z-20 mt-2 max-h-[360px] w-[250px] overflow-y-auto rounded-xl border border-line bg-white p-1.5 shadow-[0_18px_40px_-12px_rgba(14,15,18,0.25)]"
               >
-                {c.offertes.map((m) => {
-                  const actif = actuelle === m;
-                  const autre = m === c.metriques[1 - rang];
-                  return (
-                    <Link
-                      key={m}
-                      href={lienGoogle(params, choixMetrique(c.metriques, rang, m))}
-                      scroll={false}
-                      onClick={() => setOuvert(null)}
-                      aria-current={actif ? "true" : undefined}
-                      className={`flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-[13.5px] ${
-                        actif ? "bg-[#eef2ff] font-medium text-brand" : "text-ink hover:bg-canvas"
-                      }`}
-                    >
-                      {METRIQUES[m].nom}
-                      {actif ? (
-                        <Icone nom="coche" className="h-3.5 w-3.5" />
-                      ) : autre ? (
-                        <span className="text-[11px] text-faint">échange avec la {2 - rang}</span>
-                      ) : null}
-                    </Link>
-                  );
-                })}
+                {c.familles.map((f) => (
+                  <div key={f.titre}>
+                    <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-faint">{f.titre}</p>
+                    {f.metriques.map((m) => {
+                      const actif = actuelle === m;
+                      const autre = m === c.metriques[1 - rang];
+                      return (
+                        <Link
+                          key={m}
+                          href={lienGoogle(params, choixMetrique(c.metriques, rang, m))}
+                          scroll={false}
+                          onClick={() => setOuvert(null)}
+                          aria-current={actif ? "true" : undefined}
+                          className={`flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-[13.5px] ${
+                            actif ? "bg-[#eef2ff] font-medium text-brand" : "text-ink hover:bg-canvas"
+                          }`}
+                        >
+                          {METRIQUES[m].nom}
+                          {actif ? (
+                            <Icone nom="coche" className="h-3.5 w-3.5" />
+                          ) : autre ? (
+                            <span className="text-[11px] text-faint">échange avec la {2 - rang}</span>
+                          ) : null}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -241,12 +249,9 @@ function Valeur({ m, v, raison, fort = false }: { m: CleMetrique; v: number | nu
   );
 }
 
-const NIVEAU_LU: Record<ElementCompare["niveau"], string | null> = {
-  campagne: null,
-  groupe: "Groupe d'annonces",
-  groupe_elements: "Groupe d'éléments",
-  annonce: null,
-};
+/** Seuls les deux genres de groupes se côtoient dans la même liste : eux
+ *  seuls disent leur niveau, sous le nom de `NOM_NIVEAU`. */
+const NIVEAUX_NOMMES: ElementCompare["niveau"][] = ["groupe", "groupe_elements"];
 
 // TOUTES les lignes du niveau, classées sur la métrique 1, avec leur barre et
 // la valeur des deux métriques sous le nom. Sur une colonne, à côté du nuage,
@@ -262,10 +267,9 @@ function Liste({ c, params }: { c: DonneesComparaison; params: Params }) {
     const coche = e.place !== null;
     const couleur = coche ? couleurDePlace(e.place!) : null;
     const largeur = e.valeurs[0] === null || max === 0 ? 0 : (e.valeurs[0] / max) * 100;
-    const niveauLu = NIVEAU_LU[e.niveau];
+    const niveauLu = NIVEAUX_NOMMES.includes(e.niveau) ? NOM_NIVEAU[e.niveau] : null;
     const etiquette = `${coche ? "Décocher" : "Cocher"} ${e.nom || "sans nom"}${e.sous ? `, ${e.sous}` : ""}${e.type ? `, ${e.type.libelle}` : ""}`;
-    return (
-      <div key={e.cle} className="min-w-0">
+    const cocher = (
         <Link
           href={lienGoogle(params, { comparer: placesVersUrl(basculerCoche(c.places, e.cle)) })}
           scroll={false}
@@ -318,6 +322,26 @@ function Liste({ c, params }: { c: DonneesComparaison; params: Params }) {
             </span>
           </span>
         </Link>
+    );
+    if (e.niveau !== "annonce") return <div key={e.cle} className="min-w-0">{cocher}</div>;
+    return (
+      <div key={e.cle} className="flex min-w-0 items-start gap-1">
+        <div className="min-w-0 flex-1">{cocher}</div>
+        {/* Une annonce sans ID ne s'ouvre pas : le panneau s'ouvre par l'ID,
+            jamais par le nom. La place reste, pour l'alignement. Ouvrir
+            l'annonce retire le jour (`SANS_PANNEAU`) : un seul panneau. */}
+        {e.annonceId ? (
+          <Link
+            href={lienGoogle(params, { ...SANS_PANNEAU, annonce: e.annonceId })}
+            scroll={false}
+            aria-label={`Lire l'annonce ${e.nom || "sans nom"}`}
+            className="mt-2 flex h-8 w-[56px] shrink-0 items-center justify-center rounded-lg border border-[#dfe3fb] text-[12.5px] font-medium text-brand transition-colors hover:bg-[#eef2ff] motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            Lire
+          </Link>
+        ) : (
+          <span className="w-[56px] shrink-0" title="Annonce sans identifiant Google : son contenu ne se retrouve pas" />
+        )}
       </div>
     );
   };

@@ -12,7 +12,17 @@ Headers requis :
 Note : tous les montants sont en MICROS (1 CHF = 1_000_000 micros).
 """
 
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import date
+
 from saas.config.secrets import secret
+from saas.data.fetch_data.shared.date_ranges import Fenetre, tranches
+from saas.data.fetch_data.sources.google.client import AccesGoogle
+
+# Une tranche GAQL : (jeton, client, début, fin, login) → (lignes, erreur).
+Tranche = Callable[[str, str | None, date, date, str | None], tuple[list[dict], str | None]]
 
 
 # ⚠ Google retire les versions API tous les ~12 mois. Adapter si 404 sur l'endpoint.
@@ -133,3 +143,16 @@ def resultats_de(reponse) -> tuple[list[dict], str | None]:
             return [], lot["error"].get("message", str(lot["error"]))
         resultats += lot.get("results", []) if isinstance(lot, dict) else []
     return resultats, None
+
+
+def par_tranches(tranche: Tranche, acces: AccesGoogle, fenetre: Fenetre) -> tuple[list[dict], list[str]]:
+    """Les tranches de 90 jours de la fenêtre → (lignes, trous). Une tranche
+    refusée est NOMMÉE, jamais jetée en silence (même règle que `campaigns`)."""
+    lignes, trous = [], []
+    for debut, fin in tranches(fenetre.debut, fenetre.fin):
+        lot, err = tranche(acces.jeton, acces.client, debut, fin, acces.login)
+        if err:
+            trous.append(f"{debut.isoformat()}→{fin.isoformat()} : {err}")
+        else:
+            lignes += lot
+    return lignes, trous

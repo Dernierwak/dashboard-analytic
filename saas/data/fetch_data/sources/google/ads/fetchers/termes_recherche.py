@@ -17,9 +17,9 @@ from __future__ import annotations
 from datetime import date
 
 from saas.data.fetch_data.sources.google.client import AccesGoogle
-from saas.data.fetch_data.sources.google.ads.fetchers._query import BASE, entetes, mesure, resultats_de
+from saas.data.fetch_data.sources.google.ads.fetchers._query import BASE, entetes, mesure, par_tranches, resultats_de
 from saas.data.fetch_data.shared import http_client as http
-from saas.data.fetch_data.shared.date_ranges import Fenetre, tranches
+from saas.data.fetch_data.shared.date_ranges import Fenetre
 
 
 def tranche(
@@ -123,13 +123,4 @@ def lignes_de(reponse) -> tuple[list[dict], str | None]:
 
 
 def recuperer(acces: AccesGoogle, fenetre: Fenetre) -> tuple[list[dict], list[str]]:
-    """Les tranches de 90 jours de la fenêtre → (lignes, trous). Une tranche
-    refusée est NOMMÉE, jamais jetée en silence (même règle que `campaigns`)."""
-    lignes, trous = [], []
-    for debut, fin in tranches(fenetre.debut, fenetre.fin):
-        lot, err = tranche(acces.jeton, acces.client, debut, fin, acces.login)
-        if err:
-            trous.append(f"{debut.isoformat()}→{fin.isoformat()} : {err}")
-        else:
-            lignes += lot
-    return lignes, trous
+    return par_tranches(tranche, acces, fenetre)

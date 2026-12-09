@@ -23,7 +23,7 @@
 //   · aucun « mauvais », aucun « à supprimer » (`CLAUDE.md` §1) : le module
 //     montre, le client décide.
 
-import { PALETTE_CAMPAGNES, PASTILLE_NEUTRE, TIRET, cleCampagne, dateCourte, nombre, type Campagne, type LigneGoogle, type Periode } from "./lecture";
+import { PALETTE_CAMPAGNES, PASTILLE_NEUTRE, TIRET, cleCampagne, dateCourte, jourCompte, nombre, type Campagne, type LigneGoogle, type Periode } from "./lecture";
 
 /** Une ligne de `google_ads_search_terms` (section 3sexies du `000`), coût déjà
  *  converti des micros (une seule fois, dans `donnees.ts`). */
@@ -84,9 +84,20 @@ export const TAILLES: { cle: Taille; nom: string }[] = [
 /** Clics par défaut (issue 21, user story 74). */
 export const TAILLE_PAR_DEFAUT: Taille = "clics";
 
+/** Les tris du Classement des grappes : clics, conversions ou coût (user story
+ *  76) — pas les impressions, que le récit ne demande pas. Le Coût est
+ *  indisponible en mode Clusters, comme la taille (`TAILLES_SANS_OBJET`). */
+export const TRIS: { cle: Taille; nom: string }[] = [
+  { cle: "clics", nom: "Clics" },
+  { cle: "conversions", nom: "Conv." },
+  { cle: "cout", nom: "Coût CHF" },
+];
+export const TRI_PAR_DEFAUT: Taille = "clics";
+
 /** Ce que l'URL porte pour le module : `gm` (mode), `gc` (campagne), `gt`
- *  (taille) — et la campagne du Bandeau, qui préremplit `gc`. */
-export type CommandesGroupes = { gm?: string; gc?: string; gt?: string; campagne?: string };
+ *  (taille), `gr` (tri du classement) — et la campagne du Bandeau, qui
+ *  préremplit `gc`. */
+export type CommandesGroupes = { gm?: string; gc?: string; gt?: string; gr?: string; campagne?: string };
 
 /** `gc=toutes` : « Toutes les campagnes » choisi alors que le Bandeau, lui, a
  *  une campagne Search — sans cette valeur, le préremplissage la reprendrait. */
@@ -138,6 +149,10 @@ export type GroupesDeTermes =
       /** `gc` désigne une campagne qui n'est pas une campagne Search lue. */
       campagneInconnue: boolean;
       grappes: Grappe[];
+      tri: Taille;
+      /** L'ordre du Classement : des index dans `grappes`, qui restent rangées
+       *  par la taille (le graphe et la grappe ouverte s'y réfèrent). */
+      classement: number[];
       /** La somme des termes listés. */
       totaux: Chiffres;
       masques: Chiffres | null;
@@ -365,6 +380,22 @@ function rangees(grappes: Omit<Grappe, "couleur">[], taille: Taille): Grappe[] {
   ];
 }
 
+/** L'ordre du Classement par `tri` : une valeur absente en bas des vraies
+ *  grappes, jamais classée comme un zéro (user story 46) ; les spéciales
+ *  restent en dernier, dans leur ordre (user story 78). */
+function classement(grappes: Grappe[], tri: Taille): number[] {
+  const index = grappes.map((g, i) => ({ g, i }));
+  const vraies = index
+    .filter(({ g }) => !g.special)
+    .sort((a, b) => {
+      const va = a.g.chiffres[tri];
+      const vb = b.g.chiffres[tri];
+      if (va === null || vb === null) return va === vb ? a.i - b.i : va === null ? 1 : -1;
+      return vb - va || a.i - b.i;
+    });
+  return [...vraies, ...index.filter(({ g }) => g.special)].map(({ i }) => i);
+}
+
 /** L'arrondi `numeric` des conversions par ligne d'insights (ticket 03) : un
  *  écart plus petit n'est pas une part masquée négative, c'est zéro. */
 const TOLERANCE_PAR_LIGNE = 0.005;
@@ -411,6 +442,20 @@ export function groupesDeTermes(lu: LectureTermes, c: CommandesGroupes): Groupes
   const search = lu.campagnes.filter((x) => x.type?.brut === TYPE_SEARCH && x.cout !== null);
   if (search.length === 0)
     return { etat: "sans-search", phrase: "Aucune campagne Search sur la période : il n'y a pas de recherches à montrer." };
+  // Le Bandeau resserre toute la page (spec, récit 9) : une campagne choisie
+  // là-haut qui n'est pas une Search de la période n'a pas de termes, et le
+  // module ne montre pas ceux des autres campagnes à côté d'une page resserrée.
+  // Un `gc` explicite reste maître : le Bandeau le retire quand il change.
+  if (!c.gc && c.campagne && !search.some((x) => x.cle === c.campagne)) {
+    const auBandeau = lu.campagnes.find((x) => x.cle === c.campagne);
+    return {
+      etat: "sans-search",
+      phrase:
+        auBandeau && auBandeau.type?.brut !== TYPE_SEARCH
+          ? `« ${auBandeau.nom} » n'est pas une campagne Search : elle n'a pas de termes de recherche.`
+          : "La campagne choisie n'a pas tourné en Search sur la période : il n'y a pas de recherches à montrer.",
+    };
+  }
   const mode: ModeGroupes = MODES.find((m) => m.cle === c.gm)?.cle ?? "mots-cles";
   if (mode === "mots-cles" && lu.termes === null)
     return { etat: "non-lu", mode, phrase: "Les termes de recherche n'ont pas pu être lus. Les autres chiffres de la page ne sont pas touchés." };
@@ -419,6 +464,8 @@ export function groupesDeTermes(lu: LectureTermes, c: CommandesGroupes): Groupes
 
   const demandee = TAILLES.find((t) => t.cle === c.gt)?.cle;
   const taille = demandee && !TAILLES_SANS_OBJET[mode].includes(demandee) ? demandee : TAILLE_PAR_DEFAUT;
+  const triDemande = TRIS.find((t) => t.cle === c.gr)?.cle;
+  const tri = triDemande && !TAILLES_SANS_OBJET[mode].includes(triDemande) ? triDemande : TRI_PAR_DEFAUT;
   const cles = new Set(search.map((x) => x.cle));
   const bandeauSearch = c.campagne && cles.has(c.campagne) ? c.campagne : null;
 
@@ -430,12 +477,13 @@ export function groupesDeTermes(lu: LectureTermes, c: CommandesGroupes): Groupes
   } else if (!c.gc) campagne = bandeauSearch;
   const prerempli = !c.gc && campagne !== null;
   const dansSelection = (id: string | null) => !campagneInconnue && id !== null && (campagne ? id === campagne : cles.has(id));
-  const dansPeriode = (d: string) => d >= periode.debut && d <= periode.fin && d < aujourdhui;
+  const dansPeriode = (d: string) => jourCompte(d, periode, aujourdhui);
 
   const commun = {
     etat: "lu" as const,
     mode,
     taille,
+    tri,
     campagnes: search.map((x) => ({ cle: x.cle, nom: x.nom })),
     campagne,
     prerempli,
@@ -443,7 +491,10 @@ export function groupesDeTermes(lu: LectureTermes, c: CommandesGroupes): Groupes
     campagneInconnue,
     termesDepuis: lu.debutTermes,
   };
-  if (mode === "clusters") return { ...commun, ...contenuClusters(campagneInconnue ? [] : lu.clusters ?? [], campagne, periode, taille) };
+  if (mode === "clusters") {
+    const contenu = contenuClusters(campagneInconnue ? [] : lu.clusters ?? [], campagne, periode, taille);
+    return { ...commun, ...contenu, classement: classement(contenu.grappes, tri) };
+  }
 
   const lignes = (lu.termes ?? []).filter((l) => dansPeriode(l.date) && dansSelection(l.campagneId));
   const insights = lu.insights.filter((l) => dansPeriode(l.date) && dansSelection(cleCampagne(l)));
@@ -456,10 +507,12 @@ export function groupesDeTermes(lu: LectureTermes, c: CommandesGroupes): Groupes
       ? `Les termes de recherche ne sont lus que depuis le ${dateCourte(lu.debutTermes)} ${lu.debutTermes.slice(0, 4)} : la part masquée de la période ne se calcule pas.`
       : null;
   const { masques, part, raison } = partMasquee(totaux, insights, couverte);
+  const grappes = rangees(grappesMotsCles(lignes, taille), taille);
 
   return {
     ...commun,
-    grappes: rangees(grappesMotsCles(lignes, taille), taille),
+    grappes,
+    classement: classement(grappes, tri),
     totaux,
     masques,
     partMasquee: part,
@@ -497,4 +550,82 @@ function contenuClusters(clusters: LigneClusterGoogle[], campagne: string | null
     fenetre,
     phrases,
   };
+}
+
+// ── La grappe choisie, et la part d'une bulle ───────────────────────────────
+//
+// Retour de David (2026-12-01) : cliquer un cluster ou un mot-clé dans la liste
+// comme dans le graphe, le voir sélectionné, ne voir que ses termes en
+// dessous ; et savoir ce que pèse une bulle (« 27 % des… »). Harnais :
+// `.scratch/google-ads/harnais/11-la-mise-en-page/`.
+//
+// La grappe choisie vit dans l'URL (`gg`, son id) pour qu'un lien partagé la
+// rouvre (spec, récit 13), mais le navigateur la change SANS relire la page,
+// comme le jour (`lib/meta/sur-place.ts` : 1,7 à 2,9 s par navigation
+// mesurés) — les grappes sont déjà toutes dans la page.
+
+export const PARAM_GRAPPE = "gg";
+
+/** L'index de la grappe que l'URL désigne ; `null` si aucune, ou si l'id
+ *  n'est pas parmi les grappes lues (lien d'une autre période, autre mode). */
+export function grappeChoisie(grappes: { id: string }[], gg: string | null): number | null {
+  if (!gg) return null;
+  const i = grappes.findIndex((g) => g.id === gg);
+  return i < 0 ? null : i;
+}
+
+/** Un clic choisit la grappe ; un clic sur la grappe déjà choisie la libère. */
+export function basculerGrappe(courante: string | null, id: string): string | null {
+  return courante === id ? null : id;
+}
+
+/** `href` avec `gg` posé (ou retiré pour `null`), tout le reste intact — un
+ *  lien énumère ce qu'il change (`CLAUDE.md` §8), y compris le jour ouvert,
+ *  que seul le navigateur connaît. */
+export function avecGrappe(href: string, gg: string | null): string {
+  const [avantAncre, ancre] = href.split("#", 2);
+  const [chemin, recherche = ""] = avantAncre.split("?", 2);
+  const q = new URLSearchParams(recherche);
+  if (gg) q.set(PARAM_GRAPPE, gg);
+  else q.delete(PARAM_GRAPPE);
+  const s = q.toString();
+  return `${chemin}${s ? `?${s}` : ""}${ancre !== undefined ? `#${ancre}` : ""}`;
+}
+
+/** La part d'une grappe dans la mesure de TOUTES les grappes (pas seulement
+ *  celles que le graphe dessine). Les grappes d'un mode ne se recouvrent pas :
+ *  un terme sous deux mots-clés, ce sont deux lignes de Google ; un cluster
+ *  est un groupe de Google — leur somme est le total du module. Une grappe
+ *  sans la mesure rend le dénominateur faux pour toutes : `null` partout. */
+export function partDeGrappe(grappes: Grappe[], i: number, t: Taille): number | null {
+  let somme = 0;
+  for (const g of grappes) {
+    const v = g.chiffres[t];
+    if (v === null) return null;
+    somme += v;
+  }
+  const v = grappes[i]?.chiffres[t];
+  return v == null || somme <= 0 ? null : v / somme;
+}
+
+const DE_LA_MESURE: Record<Taille, string> = { clics: "des clics", impressions: "des impressions", conversions: "des conversions", cout: "du coût" };
+
+/** Le dénominateur d'une part, écrit en entier : « 27 % » seul ne dit pas de
+ *  quoi (retour de David). Les clusters se lisent sur leur fenêtre de 90 jours
+ *  (spec, Further Notes 1), au niveau compte sans campagne (Further Notes 2). */
+export function denominateurPart(mode: ModeGroupes, t: Taille, campagne: string | null): string {
+  if (mode === "clusters")
+    return campagne
+      ? `${DE_LA_MESURE[t]} des clusters de « ${campagne} » sur leur fenêtre de 90 jours`
+      : `${DE_LA_MESURE[t]} de tous les clusters du compte sur leur fenêtre de 90 jours`;
+  return `${DE_LA_MESURE[t]} des termes de recherche listés de ${campagne ? `« ${campagne} »` : "tes campagnes Search"} sur la période`;
+}
+
+export type TermeListe = TermeDeGrappe & { grappe: number };
+
+/** Tous les termes, chacun sous sa grappe, quand aucune n'est choisie. Pas
+ *  dédoublonnés ni sommés : un terme sous deux grappes garde ses deux lignes,
+ *  telles que Google les rend. */
+export function tousLesTermes(grappes: Grappe[], t: Taille): TermeListe[] {
+  return grappes.flatMap((g, grappe) => g.termes.map((x) => ({ ...x, grappe }))).sort(parTaille(t));
 }

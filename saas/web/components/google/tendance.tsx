@@ -7,6 +7,7 @@ import type { MarqueJour } from "@/lib/google/changements";
 import { dateBulle, formaterValeur, type MetriqueTendance } from "@/lib/google/lecture";
 import { lienGoogle, SANS_PANNEAU, type Params } from "@/lib/google/liens";
 import { ouvrirSurPlace } from "@/lib/meta/sur-place";
+import { avecGrappe, PARAM_GRAPPE } from "@/lib/google/termes";
 import { ORANGE_REPERE } from "@/lib/palette";
 
 // ── MODULE 3 · LA TENDANCE ───────────────────────────────────────────────────
@@ -50,11 +51,14 @@ export function Tendance({
   marques: MarqueJour[] | null;
   /** Ce que le journal couvre et depuis quand (`aideJournal`, `lib/google/changements.ts`). */
   aideJournal: string;
-  /** Sans le jour ouvert (`sansJour`) : le navigateur le tient. */
+  /** Sans le jour ouvert ni la grappe choisie (`sansEtatNavigateur`) : le navigateur les tient. */
   params: Params;
 }) {
   const [aide, setAide] = useState(false);
-  const ouvrirJour = (i: number) => ouvrirSurPlace(lienGoogle(params, { ...SANS_PANNEAU, jour: dates[i] }));
+  // La grappe choisie des Groupes de termes n'est que dans l'URL du navigateur
+  // (`sansEtatNavigateur`) : ouvrir un jour la garde.
+  const ouvrirJour = (i: number) =>
+    ouvrirSurPlace(avecGrappe(lienGoogle(params, { ...SANS_PANNEAU, jour: dates[i] }), new URLSearchParams(window.location.search).get(PARAM_GRAPPE)));
   const reperes: Repere[] = (marques ?? []).map((m) => ({ index: m.index, libelle: libelle(m.nombre) }));
 
   const [principale, ...autres] = metriques;

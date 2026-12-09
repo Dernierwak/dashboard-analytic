@@ -101,7 +101,26 @@ body { background: theme(colors.canvas); color: theme(colors.ink); }
   to { transform: scale(2.4); opacity: 0; }
 }
 .halo-pulse { animation: halo-pulse 1.6s ease-out infinite; }
+/* Le graphe des Groupes de termes (`components/google/groupes-graphe.tsx`) :
+   David le voulait « plus joli, plus dynamique » (retour du 2026-12-01). Les
+   bulles éclosent une fois, de la plus grosse à la plus petite, quand le mode,
+   la campagne ou la taille change ; au survol et à la sélection, elles
+   grossissent en douceur au lieu de sauter. `transform-box` : l'échelle part
+   du centre du rond, pas du coin du SVG. */
+@keyframes grappe-eclot {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.grappe-eclot { animation: grappe-eclot 520ms cubic-bezier(.2,.9,.25,1.15) both; transform-box: fill-box; transform-origin: center; }
+.grappe-noeud {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 260ms cubic-bezier(.2,.8,.2,1), opacity 200ms ease-out, fill-opacity 200ms ease-out, stroke-width 200ms ease-out;
+}
+.grappe-trait { transition: opacity 200ms ease-out, stroke-opacity 200ms ease-out, stroke-width 200ms ease-out, stroke 200ms ease-out; }
+.grappe-bulle { transition: opacity 140ms ease-out, transform 180ms cubic-bezier(.2,.8,.2,1); }
 @media (prefers-reduced-motion: reduce) {
-  .courbe-apparait, .panneau-entre, .voile-entre, .halo-pulse { animation: none; }
+  .courbe-apparait, .panneau-entre, .voile-entre, .halo-pulse, .grappe-eclot { animation: none; }
   .halo-pulse { opacity: 0; }
+  .grappe-noeud, .grappe-trait, .grappe-bulle { transition: none; }
 }
