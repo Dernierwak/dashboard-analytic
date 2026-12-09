@@ -144,6 +144,14 @@ chercher.
 `TRUNCATE` dans une migration sans le signaler et le faire valider. Avant
 d'effacer ou d'écraser un fichier, je l'ouvre.
 
+**Une section de schéma purement additive, je la joue moi-même** en production
+(`supabase db query --linked -f`), sans le demander à David (2026-12-09 :
+« Supabase, tu fais seul, arrête de me le demander à chaque fois »). Je joue
+**la section seule**, jamais tout `000_run_me_all.sql`, dont d'anciennes
+sections détruisent ou basculent. Je vérifie avant qu'elle ne touche à aucune
+donnée existante, et après que les tables, la RLS et les politiques sont en
+place. Ce qui modifie ou efface des données reste soumis à la règle ci-dessus.
+
 **Les commentaires disent POURQUOI**, avec la mesure ou la source qui a tranché —
 pas ce que le code fait. Un seuil invoqué de mémoire se vérifie avant d'être
 invoqué.
