@@ -518,3 +518,16 @@ Rien ici n'est abandonné : c'est ce qu'on reprend quand la base est propre.
     la catégorie fourre-tout (≈ 16 % des clics) n'en liste aucun : la carte
     le dit, elle ne fabrique pas les liens manquants (`CLAUDE.md` §7) ;
   - pas de coût par catégorie ; un même sujet y apparaît une fois par langue.
+
+## Relevé en construisant les rôles Google Ads (2026-12-09, ticket 15)
+
+- **Le membre doit savoir qui est le propriétaire.** Aujourd'hui, la page Équipe
+  d'un membre dit seulement « Tu regardes le compte de quelqu'un d'autre ».
+  David : « la personne sait qui c'est le propriétaire, pour si jamais une
+  question ». À montrer : son nom et son adresse, sur la page Équipe et dans le
+  choix du compte.
+- **Plusieurs propriétaires sur un même compte.** David évoque « le ou les
+  propriétaires, si on a plusieurs ». Aujourd'hui, `CONTEXT.md` n'en prévoit
+  qu'un (« la seule à gérer les invitations et les rôles »). En ajouter un
+  change la définition du compte, des invitations et de la RLS (`a_acces()`,
+  `peut_editer()`) : à cadrer par un grilling avant toute construction.

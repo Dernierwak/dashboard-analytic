@@ -32,3 +32,12 @@ dit à quoi sert chaque rôle (texte dans la maquette v15, module d'information)
 
 **Vérification** : harnais sous `.scratch/google-ads/harnais/15-…/` ; `npx tsc
 --noEmit` et `npm run build` verts (`CLAUDE.md` §9).
+
+## Comments
+
+**2026-12-09, décision de David sur les droits.** On garde la règle déjà fixée :
+le propriétaire donne les droits ; une personne qui a le droit de modifier
+(« Peut agir ») pose et garde l'objectif et les rôles ; une personne en lecture
+seule les voit sans les menus. C'est ce que fait la PR #27 (`peut_editer()`,
+ADR 0004, boucle 15.1). Hors de ce ticket, David veut que le membre sache qui
+est le propriétaire, ou les propriétaires : noté au `BACKLOG.md`.
