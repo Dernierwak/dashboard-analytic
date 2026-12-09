@@ -35,6 +35,7 @@ from saas.data.fetch_data.sources.google.ads.fetchers import (
 )
 from saas.data.fetch_data.sources.google.auth.oauth import get_access_token_from_refresh
 from saas.data.fetch_data.shared.date_ranges import Fenetre, depart_recolte
+from saas.data.supabase.processed_data import term_positions
 from saas.data.supabase.fetch_state.state import (
     fetch_google_ad_contents_latest_date, fetch_google_ads_ad_insights_latest_date,
     fetch_google_ads_latest_date,
@@ -221,6 +222,9 @@ def recolter(sb, uid, refresh, customer_id, note=_rien, depuis: date | None = No
     cl_rows, trous_cl = clusters_termes.recuperer(acces, clusters_termes.fenetre_de(today))
     if cl_rows:
         upsert_google_clusters_termes(sb, uid, cl_rows)
+    # Les positions de la carte, tirées des clusters qu'on vient d'écrire
+    # (ticket 16) : un calcul, pas une récolte, d'où `processed_data/`.
+    mot_carte = term_positions.ecrire(sb, uid, cl_rows)
 
     mot = (f"google: {len(rows)} lignes, {len(ad_rows)} lignes annonces, "
            f"{len(actions)} actions de conversion, {len(ca_rows)} lignes par action, "
@@ -242,4 +246,4 @@ def recolter(sb, uid, refresh, customer_id, note=_rien, depuis: date | None = No
             print(f"    google: {len(liste)} tranche(s) {quoi} refusée(s) : "
                   f"{' | '.join(liste)}")
             mot += f" · {len(liste)} tranche(s) {quoi} REFUSÉE(S) : {liste[0]}"
-    return mot
+    return f"{mot} · {mot_carte}"

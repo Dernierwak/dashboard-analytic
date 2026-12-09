@@ -34,6 +34,8 @@
 --          mot-clé déclencheur : le module Groupes de termes (google-ads, ticket 09)
 --   3septies) google_ads_search_term_clusters — les Clusters de Google sur 90
 --          jours, mode Clusters du même module (google-ads, ticket 10)
+--   32)    google_ads_term_positions — la position de chaque terme sur la
+--          carte des clusters (google-ads, ticket 16)
 --   3octies) google_ads_ad_contents — le contenu des annonces, lu dans le
 --          Panneau latéral (google-ads, ticket 08)
 --   3nonies) vues_enregistrees — les filtres d'une page gardés sous un nom
@@ -1003,6 +1005,73 @@ CREATE POLICY "gads_search_term_clusters_insert_own" ON public.google_ads_search
 CREATE POLICY "gads_search_term_clusters_update_own" ON public.google_ads_search_term_clusters
     FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "gads_search_term_clusters_delete_own" ON public.google_ads_search_term_clusters
+    FOR DELETE USING (auth.uid() = user_id);
+
+
+-- ============================================================================
+-- 32) GOOGLE ADS — les positions de la carte des clusters
+--       (ticket 16 de la construction Google Ads).
+--
+--       Calculées à chaque passage, juste après la récolte des clusters
+--       (section 3septies), par `processed_data/term_positions.py` : TF-IDF
+--       sur les n-grammes de 3 à 4 lettres des termes, puis t-SNE en 2D,
+--       graine fixe. Aucun modèle de langage. Ce n'est pas une mesure : c'est
+--       une mise en page, qui rapproche les termes qui s'écrivent pareil.
+--
+--       Une ligne par campagne × cluster × terme listé par Google. `term` est
+--       le texte tel que Google le liste dans `terms` du cluster ; un même
+--       terme rangé dans deux clusters a la même position sur les deux lignes.
+--       `x`, `y` dans [0, 1]. Un cluster sans terme détaillé n'a pas de ligne
+--       (l'écran le dit « hors carte ») ; une campagne de moins de 5 termes
+--       non plus (pas de carte, le journal du passage dit pourquoi). Le niveau
+--       compte (`campaign_id = ''` des clusters) n'a pas de carte.
+--       `window_end` = celle des clusters qui ont servi au calcul ; upsert
+--       sans effacement, comme les clusters : une ligne qui n'a pas été
+--       recalculée garde son ancienne `window_end`, et l'écran ne lit que les
+--       positions dont la `window_end` est celle des clusters qu'il affiche.
+--       `computed_at` = l'instant du calcul, le même pour tout un passage.
+--
+--       Ici, AVANT la section 15, pour la boucle 15.1 (politiques `partage_*`) :
+--       un invité voit la même page Google que le propriétaire. Ajout seul.
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.google_ads_term_positions (
+    id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id      uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    campaign_id  text NOT NULL,
+    cluster_id   text NOT NULL,
+    term         text NOT NULL,
+    x            double precision NOT NULL CHECK (x >= 0 AND x <= 1),
+    y            double precision NOT NULL CHECK (y >= 0 AND y <= 1),
+    window_end   date NOT NULL,
+    computed_at  timestamptz NOT NULL,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    updated_at   timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT google_ads_term_positions_uq
+        UNIQUE (user_id, campaign_id, cluster_id, term)
+);
+
+CREATE INDEX IF NOT EXISTS idx_gads_term_positions_user_campaign_window
+    ON public.google_ads_term_positions (user_id, campaign_id, window_end DESC);
+
+DROP TRIGGER IF EXISTS trg_google_ads_term_positions_updated_at ON public.google_ads_term_positions;
+CREATE TRIGGER trg_google_ads_term_positions_updated_at
+    BEFORE UPDATE ON public.google_ads_term_positions
+    FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+ALTER TABLE public.google_ads_term_positions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "gads_term_positions_select_own" ON public.google_ads_term_positions;
+DROP POLICY IF EXISTS "gads_term_positions_insert_own" ON public.google_ads_term_positions;
+DROP POLICY IF EXISTS "gads_term_positions_update_own" ON public.google_ads_term_positions;
+DROP POLICY IF EXISTS "gads_term_positions_delete_own" ON public.google_ads_term_positions;
+CREATE POLICY "gads_term_positions_select_own" ON public.google_ads_term_positions
+    FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "gads_term_positions_insert_own" ON public.google_ads_term_positions
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gads_term_positions_update_own" ON public.google_ads_term_positions
+    FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gads_term_positions_delete_own" ON public.google_ads_term_positions
     FOR DELETE USING (auth.uid() = user_id);
 
 
@@ -2068,6 +2137,8 @@ DECLARE
         'google_ads_keywords',
         -- les Clusters de Google (section 3septies)
         'google_ads_search_term_clusters',
+        -- les positions de la carte des clusters (section 32)
+        'google_ads_term_positions',
         -- le contenu des annonces Google (section 3octies)
         'google_ads_ad_contents',
         -- les vues enregistrées des pages (section 3nonies)
@@ -2859,6 +2930,9 @@ WITH attendu(kind, obj, col) AS (VALUES
     ('c', 'google_ads_search_term_clusters',  'category_label'),         -- §3septies
     ('c', 'google_ads_search_term_clusters',  'terms'),                  -- §3septies
     ('c', 'google_ads_search_term_clusters',  'window_end'),             -- §3septies
+    ('t', 'google_ads_term_positions',        NULL),                     -- §32
+    ('c', 'google_ads_term_positions',        'term'),                   -- §32
+    ('c', 'google_ads_term_positions',        'window_end'),             -- §32
     ('t', 'google_ads_ad_contents',           NULL),                     -- §3octies
     ('c', 'google_ads_ad_contents',           'final_urls'),             -- §3octies
     ('c', 'google_ads_ad_contents',           'elements'),               -- §3octies
