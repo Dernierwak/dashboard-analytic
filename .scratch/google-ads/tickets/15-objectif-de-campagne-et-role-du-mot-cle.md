@@ -1,6 +1,6 @@
 # 15: L'objectif de campagne et le rôle du mot-clé
 
-**Status:** construit — PR #27 (empilée sur la #23), branche `google-ads/15-objectif-et-roles`, section 33. Contrôles verts (harnais, tsc, build à 18 routes). Attend : la fusion de la #23 puis le recalage sur main, la section 33 jouée par David, et sa validation de la règle d'écriture (tout membre « Peut agir » écrit, comme les vues enregistrées). Pas encore `resolved` : écriture réelle et rendu non vus.
+**Status:** construit — PR #27 (recalée sur main le 2026-12-09, prête pour relecture), branche `google-ads/15-objectif-et-roles`, section 33. Contrôles verts (harnais, tsc, build à 18 routes). Attend : la fusion de la #23 puis le recalage sur main, la section 33 jouée par David, et sa validation de la règle d'écriture (tout membre « Peut agir » écrit, comme les vues enregistrées). Pas encore `resolved` : écriture réelle et rendu non vus.
 **Bloqué par:** 14 (même fichier de schéma), 17 (l'écran où les poser)
 **Couches:** schéma, écriture, page
 
