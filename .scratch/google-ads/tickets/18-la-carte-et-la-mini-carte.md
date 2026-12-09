@@ -1,6 +1,6 @@
 # 18: La carte de proximité et la mini-carte
 
-**Status:** needs-triage (attend 16 et 17)
+**Status:** construit — PR #31 (empilée sur la #28), branche `google-ads/18-carte`. Contrôles verts (16 harnais TS dont le 18 à 29 tests, tsc, build à 18 routes). Pas encore `resolved` : rendu non vu dans un navigateur, vraies positions après la #26, la section 32 et un passage du worker.
 **Bloqué par:** 16, 17
 **Couches:** page
 

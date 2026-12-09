@@ -48,7 +48,7 @@ d'annonces (bloque la partie images du 08 ; même question que Meta).
 | 16 | [Les positions de la carte](16-les-positions-de-la-carte.md) | 19 (un ticket de schéma à la fois) | traitement, schéma | PR #26, section 32 à jouer |
 | 15 | [L'objectif de campagne et le rôle du mot-clé](15-objectif-de-campagne-et-role-du-mot-cle.md) | fusion de #23 (l'écran) | schéma, écriture, page | PR #27 (sur la #23), section 33 à jouer |
 | 21 | [Afficher les chiffres du mot-clé](21-afficher-les-chiffres-du-mot-cle.md) | fusion de #23 et #24 | lecture, page | PR #28 (sur la #27) |
-| 18 | [La carte et la mini-carte](18-la-carte-et-la-mini-carte.md) | 16, fusion de #23 | page | en cours (sur la #28) |
+| 18 | [La carte et la mini-carte](18-la-carte-et-la-mini-carte.md) | 16, fusion de #23 | page | PR #31 (sur la #28) |
 | 13 | [Choisir la conversion](13-choisir-la-conversion.md) | grilling à faire | — | — |
 | 12 | L'avant / après (dans le [ticket 12](12-les-changements-lisibles-sur-la-courbe.md)) | 19 ; lecture des semaines par le worker (ticket 20) | — | maquette validée |
 
