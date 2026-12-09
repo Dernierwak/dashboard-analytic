@@ -1,6 +1,6 @@
 # 21: Afficher les chiffres du mot-clé dans le tableau du cluster
 
-**Status:** needs-triage (attend la fusion de #23 et #24)
+**Status:** construit — PR #28 (empilée sur la #27), branche `google-ads/21-chiffres-mot-cle`. Contrôles verts (15 harnais TS, tsc, build à 18 routes) ; lecture vérifiée sur données réelles, sans écriture. Pas encore `resolved` : le rendu n'a pas été vu dans un navigateur.
 **Bloqué par:** 14 (la table), 17 (l'écran)
 **Couches:** lecture, page
 
