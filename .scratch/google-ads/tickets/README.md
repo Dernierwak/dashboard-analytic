@@ -47,8 +47,8 @@ d'annonces (bloque la partie images du 08 ; même question que Meta).
 | 19 | [Réparer la récolte des négatifs](19-reparer-la-recolte-des-negatifs.md) | — (part de `main`) | récolte | resolved, fusionné (#25) |
 | 16 | [Les positions de la carte](16-les-positions-de-la-carte.md) | 19 (un ticket de schéma à la fois) | traitement, schéma | fusionné (#26), section 32 à jouer |
 | 15 | [L'objectif de campagne et le rôle du mot-clé](15-objectif-de-campagne-et-role-du-mot-cle.md) | fusion de #23 (l'écran) | schéma, écriture, page | fusionné (#27), section 33 à jouer |
-| 21 | [Afficher les chiffres du mot-clé](21-afficher-les-chiffres-du-mot-cle.md) | fusion de #23 et #24 | lecture, page | PR #28 (sur main), prête |
-| 18 | [La carte et la mini-carte](18-la-carte-et-la-mini-carte.md) | 16, fusion de #23 | page | PR #31 (sur la #28) |
+| 21 | [Afficher les chiffres du mot-clé](21-afficher-les-chiffres-du-mot-cle.md) | fusion de #23 et #24 | lecture, page | fusionné (#28) |
+| 18 | [La carte et la mini-carte](18-la-carte-et-la-mini-carte.md) | 16, fusion de #23 | page | PR #31 (sur main), prête |
 | 22 | [Lire les semaines autour d'une modification](22-lire-les-semaines-autour-d-une-modification.md) | 19, fusion de #24 et #25 | schéma (34), récolte | à faire |
 | 23 | [L'écran de l'avant / après](23-l-ecran-avant-apres.md) | 22, fusion de #23 | lecture, page | à faire |
 | 13 | [Choisir la conversion](13-choisir-la-conversion.md) | grilling à faire | — | — |
