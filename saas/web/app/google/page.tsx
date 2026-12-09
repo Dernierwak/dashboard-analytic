@@ -144,7 +144,7 @@ export default async function GooglePage({ searchParams: brutes }: { searchParam
             grosses métriques et la tendance, puis quelle campagne marche le
             mieux, puis ce que les gens ont cherché — et le détail campagne par
             campagne, annonce par annonce, tout en bas. */}
-        <GroupesDeTermes groupes={google.groupes} clusters={google.clusters} vue={google.vue} params={searchParams} choix={choix} />
+        <GroupesDeTermes groupes={google.groupes} clusters={google.clusters} carte={google.carte} vue={google.vue} params={searchParams} choix={choix} />
         <TableauDetaille tableau={google.tableau} />
       </div>
 

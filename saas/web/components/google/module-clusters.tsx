@@ -2,7 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { CarteClusters } from "@/components/google/carte-clusters";
 import { RoleMotCleMenu } from "@/components/google/role-mot-cle";
+import type { Carte } from "@/lib/google/carte";
 import type { RoleMotCle } from "@/lib/google/choix";
 import { fermerSurPlace } from "@/lib/meta/sur-place";
 import type { Vue } from "@/lib/google/lecture";
@@ -34,8 +36,10 @@ import {
 
 // ── LE MODULE CLUSTERS ───────────────────────────────────────────────────────
 //
-// Ticket 17 : la maquette v15 validée par David le 2026-12-06, sans la carte
-// (ticket 18). Un cluster choisi n'affiche que lui — en-tête, constat, tableau
+// Ticket 17 : la maquette v15 validée par David le 2026-12-06 ; en tête, la
+// carte de proximité du ticket 18 (`carte-clusters.tsx`), ou la phrase qui dit
+// qu'elle n'est pas encore calculée. Le mot-clé survolé dans un tableau est
+// tenu ici, pour que la carte allume ses termes. Un cluster choisi n'affiche que lui — en-tête, constat, tableau
 // en trois groupes de colonnes ; sans choix, la vue d'ensemble « où vivent tes
 // mots-clés ». Le calcul est dans `lib/google/clusters.ts` (testé, harnais
 // `.scratch/google-ads/harnais/17-le-module-clusters/`) ; ce composant ne fait
@@ -70,12 +74,15 @@ function RoleDe({ r, motCle }: { r: Roles; motCle: string }) {
 
 export function ModuleClusters({
   module,
+  carte,
   vue,
   campagne,
   roles: rolesLus,
   peutEditer,
 }: {
   module: Lu;
+  /** La carte de proximité (ticket 18) ; absente, une phrase la remplace. */
+  carte: Carte | null;
   vue: Vue;
   campagne: string;
   roles: Record<string, RoleMotCle>;
@@ -98,6 +105,15 @@ export function ModuleClusters({
   const gk = url.get(PARAM_MOT_CLE);
   const gl = url.get(PARAM_DEPLIE);
   const analyse = useMemo(() => (gg ? analyseCluster(module, gg) : null), [module, gg]);
+  // Le mot-clé survolé dans un tableau ou sur un losange : la carte l'allume
+  // sans rien écrire dans l'URL (« le survol prévisualise, le clic fixe »).
+  const [survole, setSurvole] = useState<string | null>(null);
+  const choisirSurCarte = useCallback(
+    (id: string | null) => changer({ [PARAM_GRAPPE]: id === null || id === analyse?.cluster.id ? null : id, [PARAM_MOT_CLE]: null, [PARAM_DEPLIE]: null }),
+    [analyse]
+  );
+  // Un autre cluster, un autre mot-clé : l'aperçu d'avant ne vaut plus.
+  useEffect(() => setSurvole(null), [gg]);
 
   // Échap désélectionne, comme dans la maquette.
   useEffect(() => {
@@ -112,8 +128,26 @@ export function ModuleClusters({
 
   return (
     <div className="min-w-0 space-y-5">
+      {carte?.etat === "lue" ? (
+        <CarteClusters
+          carte={carte}
+          module={module}
+          analyse={analyse}
+          choisi={analyse?.cluster.id ?? null}
+          survole={survole}
+          fixe={gk}
+          choisir={choisirSurCarte}
+          survolerMotCle={setSurvole}
+        />
+      ) : (
+        carte && <p className="text-[12.5px] text-muted">{carte.phrase}</p>
+      )}
       <ChoixCluster clusters={module.clusters} choisi={analyse?.cluster.id ?? null} />
-      {analyse ? <ClusterChoisi a={analyse} vue={vue} ctrMedian={module.ctrMedian} ouvert={gk} r={r} /> : <VueEnsemble module={module} ouvert={gk} deplie={gl} r={r} />}
+      {analyse ? (
+        <ClusterChoisi a={analyse} vue={vue} ctrMedian={module.ctrMedian} ouvert={gk} r={r} survoler={setSurvole} />
+      ) : (
+        <VueEnsemble module={module} ouvert={gk} deplie={gl} r={r} survoler={setSurvole} />
+      )}
     </div>
   );
 }
@@ -121,8 +155,9 @@ export function ModuleClusters({
 // ── Le choix du cluster ──────────────────────────────────────────────────────
 
 /** Les clusters de la campagne, du plus cliqué au moins cliqué, chacun à sa
- *  couleur. En attendant la carte (ticket 18), c'est ici qu'on en choisit un ;
- *  la vue d'ensemble en ouvre aussi par « ouvrir ↗ » et ses en-têtes. */
+ *  couleur. Ils restent sous la carte (ticket 18) : ils se choisissent au
+ *  clavier, et quand la carte n'est pas calculée, c'est ici qu'on en choisit
+ *  un ; la vue d'ensemble en ouvre aussi par « ouvrir ↗ » et ses en-têtes. */
 function ChoixCluster({ clusters, choisi }: { clusters: ClusterLu[]; choisi: string | null }) {
   return (
     <div className="min-w-0">
@@ -164,7 +199,10 @@ function Chiffre({ valeur, nom, title }: { valeur: string; nom: ReactNode; title
   );
 }
 
-function ClusterChoisi({ a, vue, ctrMedian, ouvert, r }: { a: AnalyseCluster; vue: Vue; ctrMedian: number | null; ouvert: string | null; r: Roles }) {
+/** Survoler un mot-clé allume ses termes sur la carte (ticket 18). */
+type Survoler = (motCle: string | null) => void;
+
+function ClusterChoisi({ a, vue, ctrMedian, ouvert, r, survoler }: { a: AnalyseCluster; vue: Vue; ctrMedian: number | null; ouvert: string | null; r: Roles; survoler: Survoler }) {
   const c = a.cluster;
   const constat = constatDe(a);
   const ecart = ecartDe(a);
@@ -218,7 +256,7 @@ function ClusterChoisi({ a, vue, ctrMedian, ouvert, r }: { a: AnalyseCluster; vu
         )}
       </p>
 
-      {a.motsCles.length > 0 && <TableauCluster a={a} vue={vue} ouvert={ouvert} r={r} />}
+      {a.motsCles.length > 0 && <TableauCluster a={a} vue={vue} ouvert={ouvert} r={r} survoler={survoler} />}
 
       {vue === "conversion" && (
         <p className="mt-2 text-[12.5px] text-muted">
@@ -255,7 +293,7 @@ function vides(n: number, classe: string, premier = false) {
 }
 
 /** Une ligne par mot-clé, trois groupes de colonnes nommés, puis le Ciblage. */
-function TableauCluster({ a, vue, ouvert, r }: { a: AnalyseCluster; vue: Vue; ouvert: string | null; r: Roles }) {
+function TableauCluster({ a, vue, ouvert, r, survoler }: { a: AnalyseCluster; vue: Vue; ouvert: string | null; r: Roles; survoler: Survoler }) {
   const [tout, setTout] = useState(false);
   const { ici, court } = COLONNES[vue];
   const fort = a.cluster.couleur.fort;
@@ -319,7 +357,12 @@ function TableauCluster({ a, vue, ouvert, r }: { a: AnalyseCluster; vue: Vue; ou
             const montres = tout ? k.termes : k.termes.slice(0, TERMES_VISIBLES);
             return (
               <Fragment key={k.motCle}>
-                <tr onClick={() => ouvrir(k.motCle)} className={`cursor-pointer hover:bg-canvas ${estOuvert ? "bg-canvas font-semibold" : ""}`}>
+                <tr
+                  onClick={() => ouvrir(k.motCle)}
+                  onMouseEnter={() => survoler(k.motCle)}
+                  onMouseLeave={() => survoler(null)}
+                  className={`cursor-pointer hover:bg-canvas ${estOuvert ? "bg-canvas font-semibold" : ""}`}
+                >
                   <td className={`${TD} whitespace-nowrap`}>
                     <button
                       type="button"
@@ -472,7 +515,7 @@ function LigneTerme({ t, n }: { t: Lien; n: number }) {
   );
 }
 
-function VueEnsemble({ module, ouvert, deplie, r }: { module: Lu; ouvert: string | null; deplie: string | null; r: Roles }) {
+function VueEnsemble({ module, ouvert, deplie, r, survoler }: { module: Lu; ouvert: string | null; deplie: string | null; r: Roles; survoler: Survoler }) {
   const v = useMemo(() => vueEnsemble(module), [module]);
   const detail = useMemo(() => (ouvert ? detailMotCle(module, ouvert) : []), [module, ouvert]);
   // Après les 6 colonnes fixes (mot-clé, termes, clics, CTR, CPC, clusters) :
@@ -526,7 +569,12 @@ function VueEnsemble({ module, ouvert, deplie, r }: { module: Lu; ouvert: string
               const autres = autresDe(l, v.colonnes);
               return (
                 <Fragment key={l.motCle}>
-                  <tr onClick={() => ouvrir(l.motCle)} className={`cursor-pointer hover:bg-canvas ${estOuvert ? "bg-canvas font-semibold" : ""}`}>
+                  <tr
+                    onClick={() => ouvrir(l.motCle)}
+                    onMouseEnter={() => survoler(l.motCle)}
+                    onMouseLeave={() => survoler(null)}
+                    className={`cursor-pointer hover:bg-canvas ${estOuvert ? "bg-canvas font-semibold" : ""}`}
+                >
                     <td className={`${TD} whitespace-nowrap`}>
                       <button
                         type="button"
