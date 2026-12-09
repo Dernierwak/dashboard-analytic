@@ -3,6 +3,7 @@ import { GuideClusters } from "@/components/google/guide-clusters";
 import { ListeGroupes } from "@/components/google/groupes-liste";
 import { LienGardeEtat } from "@/components/google/lien-garde-etat";
 import { ModuleClusters } from "@/components/google/module-clusters";
+import type { Carte } from "@/lib/google/carte";
 import type { ModuleClusters as ContenuClusters } from "@/lib/google/clusters";
 import { rolesDeLaCampagne } from "@/lib/google/choix";
 import type { ChoixGoogle } from "@/lib/google/choix-donnees";
@@ -19,8 +20,9 @@ import { chiffre, MODES, TAILLES, TAILLES_SANS_OBJET, TAILLE_PAR_DEFAUT, TRIS, T
 //   · mode Mots-clés : la liste des grappes et leurs termes (`groupes-liste.tsx`) ;
 //   · mode Clusters Google : le module du ticket 17 (`module-clusters.tsx`,
 //     calcul dans `lib/google/clusters.ts`) et son module d'information
-//     (`guide-clusters.tsx`). Le graphe « comme un Obsidian » est parti ; la
-//     carte de proximité arrive au ticket 18.
+//     (`guide-clusters.tsx`), avec en tête la carte de proximité du ticket 18
+//     (`carte-clusters.tsx`, calcul dans `lib/google/carte.ts`). Le graphe
+//     « comme un Obsidian » est parti.
 //
 // L'état vit dans l'URL : `gm` (mode), `gc` (campagne), `gt` (rangement des
 // termes), `gr` (tri du classement), et ce que le navigateur tient seul — `gg`
@@ -62,6 +64,7 @@ function LigneChiffres({ chiffres, titre }: { chiffres: Chiffres; titre: string 
 export function GroupesDeTermes({
   groupes,
   clusters,
+  carte,
   vue,
   params,
   choix,
@@ -69,6 +72,8 @@ export function GroupesDeTermes({
   groupes: GroupesDeTermes;
   /** Le module Clusters, en mode Clusters (`lib/google/clusters.ts`). */
   clusters: ContenuClusters | null;
+  /** Sa carte de proximité (`lib/google/carte.ts`) ; `null` hors du module lu. */
+  carte: Carte | null;
   /** La vue de la page : les colonnes du module Clusters la suivent. */
   vue: Vue;
   params: Params;
@@ -178,6 +183,7 @@ export function GroupesDeTermes({
                     illisibles : aucun menu, plutôt qu'un « sans rôle » faux. */}
                 <ModuleClusters
                   module={clusters}
+                  carte={carte}
                   vue={vue}
                   campagne={groupes.campagne ?? ""}
                   roles={rolesDeLaCampagne(choix.roles, groupes.campagne)}

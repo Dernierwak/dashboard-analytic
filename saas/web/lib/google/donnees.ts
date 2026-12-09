@@ -8,6 +8,7 @@ import { changementDe, type ChangementGoogle, type LigneChangementGoogle } from 
 import { comparaisonDe, type CommandesComparaison, type Comparaison } from "@/lib/google/comparaison";
 import { contenuPage, decaler, lireToutesLesPages, MICROS, nombreOuNull, periodeDe, type ContenuPage, type Contexte, type LigneGoogle } from "@/lib/google/lecture";
 import { lireMotsClesFenetre, type SourceMotsCles } from "@/lib/google/mots-cles";
+import { carteDe, lirePositions, type Carte, type SourcePositions } from "@/lib/google/carte";
 import { tableauDe, type LigneAnnonceGoogle, type LigneGroupeElementsGoogle, type Tableau } from "@/lib/google/tableau";
 import { groupesDeTermes, type CommandesGroupes, type GroupesDeTermes, type LigneClusterGoogle, type LigneTermeGoogle } from "@/lib/google/termes";
 import type { Repartition } from "@/lib/google/valeur";
@@ -43,6 +44,9 @@ export type DonneesGoogle = ContenuPage & {
   /** Le module Clusters (`lib/google/clusters.ts`), en mode Clusters
    *  seulement ; `null` dans l'autre mode. */
   clusters: ModuleClusters | null;
+  /** La carte de proximité au-dessus du module Clusters (`lib/google/carte.ts`,
+   *  ticket 18) ; `null` quand le module n'est pas lu. */
+  carte: Carte | null;
   /** L'annonce ouverte par « Lire » (`annonce` dans l'URL), si elle a des
    *  chiffres dans la sélection ; `null` sinon — rien ne s'ouvre. */
   annonce: AnnonceLue | null;
@@ -578,17 +582,21 @@ export async function getDonneesGoogle(
   // Le module Clusters a besoin de la campagne que le module a résolue (`gc`
   // ou le Bandeau) et de la fenêtre de ses clusters : sa lecture vient après.
   let moduleDesClusters: ModuleClusters | null = null;
+  let carte: Carte | null = null;
   if (groupes.etat === "lu" && groupes.mode === "clusters" && !groupes.campagneInconnue) {
-    const [termesFenetre, motsCles] =
+    const [termesFenetre, motsCles, positions] =
       groupes.campagne && groupes.fenetre
         ? await Promise.all([
             lireTermesFenetre(supabase, uid, groupes.campagne, groupes.fenetre, ctx.aujourdhui),
             // Le client typé de Supabase est trop profond pour que TS le compare
             // à `SourceMotsCles` (TS2589) ; il en a toutes les méthodes.
             lireMotsClesFenetre(supabase as unknown as SourceMotsCles, uid, groupes.campagne, groupes.fenetre, ctx.aujourdhui),
+            // Les positions de la fenêtre des clusters affichés, pas d'une autre.
+            lirePositions(supabase as unknown as SourcePositions, uid, groupes.campagne, groupes.fenetre.fin),
           ])
-        : [[], []];
+        : [[], [], []];
     moduleDesClusters = moduleClusters({ clusters, termes: termesFenetre, motsCles, campagne: groupes.campagne, aujourdhui: ctx.aujourdhui });
+    if (moduleDesClusters.etat === "lu" && groupes.campagne) carte = carteDe({ module: moduleDesClusters, clusters, positions, campagne: groupes.campagne });
   }
   return {
     ...contenu,
@@ -600,6 +608,7 @@ export async function getDonneesGoogle(
     debutJournal,
     groupes,
     clusters: moduleDesClusters,
+    carte,
     annonce,
   };
 }
