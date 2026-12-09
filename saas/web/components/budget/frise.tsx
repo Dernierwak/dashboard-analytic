@@ -559,7 +559,8 @@ function BulleEstime({ c, estime, valeur }: { c: LectureCampagne; estime: Estima
               <span className="text-muted"> en {annee}</span>
             </span>
             <span className="block text-[12px] text-muted mt-1 leading-snug">
-              Budget journalier × jours, du {jourCourt(estime.du, annee)} au {jourCourt(estime.au, annee)}.
+              Budget journalier × jours, du {jourCourt(estime.du, annee)} au {jourCourt(estime.au, annee)}
+              {jourCourt(estime.au, annee).endsWith(".") ? "" : "."}
             </span>
             <span className="mt-2 block space-y-0.5">
               {estime.paliers.map((p) => (

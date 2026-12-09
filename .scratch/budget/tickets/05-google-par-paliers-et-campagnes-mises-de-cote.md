@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** en ligne — à confirmer après le prochain passage du worker (voir Réponse)
+**Status:** resolved
 
 **Demande (David, 2026-12-09, résumée) :**
 - Google Ads : budget journalier × jours entre début et fin = un planifié,
@@ -50,3 +50,19 @@
 5. **Survol** : bulle immédiate sur la ligne de campagne — nom, du … au …,
    planifié.
 6. Vérifier (harnais 03 étendu, tsc, build 18 routes), pousser, mettre en ligne.
+
+## Réponse (2026-12-09)
+
+En ligne : PR #29, fusionnée dans `main` (6bf9657). Récolte lancée à la main sur `main`
+(`weekly-fetch.yml`, run 48262314486) : 165 campagnes Google relevées avec
+leurs dates et leur budget — avant, aucune. Sur `/couts`, les campagnes Google
+à journalier avec fin montrent « ≈ » et la bulle (ex. EN_Search_CT_Sales_CH :
+9 CHF/j × 352 j ≈ 3 168, dépensé 2 975) ; celles à budget total (Winter,
+Weihnachtsmärkte, PMax Herbst) ont leur total exact. 13 anciennes campagnes
+Meta sont passées d'elles-mêmes dans « Mises de côté ».
+Harnais 03 : 33 verts (11 nouveaux, `paliers-et-de-cote.test.ts`).
+
+Pas vérifié en cliquant : « Mettre de côté », « Remettre », « Ranger » depuis
+les Mises de côté — ces gestes écrivent dans le vrai plan de David.
+Les paliers n'auront plus d'un palier qu'au premier changement de budget
+relevé ; avant le 9 décembre 2026, aucun historique n'existe.
