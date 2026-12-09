@@ -10,7 +10,7 @@
 // Sans directive, comme `lecture.ts` (son seul import) : lu par le serveur (les
 // cartes de vue sont des liens), par le client (le Bandeau) et par le harnais.
 
-import { VUE_PAR_DEFAUT } from "./lecture";
+import { VUE_PAR_DEFAUT, type Vue } from "./lecture";
 import { PARAMS_NAVIGATEUR } from "./termes";
 
 export const CHEMIN_GOOGLE = "/google";
@@ -34,9 +34,16 @@ export const SANS_PANNEAU = { jour: null, annonce: null };
 /** Le patch d'un choix de campagne au Bandeau. Il « resserre toute la page »
  *  (spec, récit 9) : la campagne propre aux Groupes de termes (`gc`) tombe pour
  *  que le module suive le Bandeau, et les cases de la Comparaison (`comparer`)
- *  ne désigneraient plus rien — elle repart du pré-cochage. */
-export function choixCampagne(cle: string | null) {
-  return { campagne: cle, comparer: null, gc: null };
+ *  ne désigneraient plus rien — elle repart du pré-cochage.
+ *
+ *  `objectif` : l'Objectif de campagne posé par l'utilisateur (ticket 15). Il
+ *  règle la vue de DÉPART, au choix de la campagne et à ce moment seulement :
+ *  la vue s'écrit dans l'URL, et en changer ensuite ne touche plus l'objectif.
+ *  Sans objectif, le patch ne nomme pas la vue — elle reste celle de l'URL. */
+export function choixCampagne(cle: string | null, objectif: Vue | null = null) {
+  const patch: Record<string, string | null> = { campagne: cle, comparer: null, gc: null };
+  if (cle && objectif) Object.assign(patch, { vue: objectif, ...METRIQUES_DE_LA_VUE });
+  return patch;
 }
 
 /** Les paramètres d'un rendu serveur, SANS le jour ouvert. Le navigateur ouvre

@@ -4,6 +4,8 @@ import { ListeGroupes } from "@/components/google/groupes-liste";
 import { LienGardeEtat } from "@/components/google/lien-garde-etat";
 import { ModuleClusters } from "@/components/google/module-clusters";
 import type { ModuleClusters as ContenuClusters } from "@/lib/google/clusters";
+import { rolesDeLaCampagne } from "@/lib/google/choix";
+import type { ChoixGoogle } from "@/lib/google/choix-donnees";
 import { lienGoogle, type Params } from "@/lib/google/liens";
 import { nombre, TIRET, type Vue } from "@/lib/google/lecture";
 import { chiffre, MODES, TAILLES, TAILLES_SANS_OBJET, TAILLE_PAR_DEFAUT, TRIS, TRI_PAR_DEFAUT, type Chiffres, type GroupesDeTermes, type ModeGroupes, type Taille } from "@/lib/google/termes";
@@ -62,6 +64,7 @@ export function GroupesDeTermes({
   clusters,
   vue,
   params,
+  choix,
 }: {
   groupes: GroupesDeTermes;
   /** Le module Clusters, en mode Clusters (`lib/google/clusters.ts`). */
@@ -69,6 +72,8 @@ export function GroupesDeTermes({
   /** La vue de la page : les colonnes du module Clusters la suivent. */
   vue: Vue;
   params: Params;
+  /** Les rôles posés sur les mots-clés (ticket 15, `lib/google/choix.ts`). */
+  choix: ChoixGoogle;
 }) {
   return (
     <section id="groupes" aria-labelledby="titre-groupes" className="min-w-0 scroll-mt-24">
@@ -168,7 +173,17 @@ export function GroupesDeTermes({
                     ))}
                   </div>
                 )}
-                <ModuleClusters module={clusters} vue={vue} />
+                {/* En mode Clusters, une campagne est toujours résolue
+                    (`moduleClusters` rend « sans-campagne » sinon). Rôles
+                    illisibles : aucun menu, plutôt qu'un « sans rôle » faux. */}
+                <ModuleClusters
+                  module={clusters}
+                  vue={vue}
+                  campagne={groupes.campagne ?? ""}
+                  roles={rolesDeLaCampagne(choix.roles, groupes.campagne)}
+                  peutEditer={choix.peutEditer && !choix.illisible}
+                />
+                {choix.illisible && <p className="text-[12.5px] text-muted">Les rôles des mots-clés n&apos;ont pas pu être lus.</p>}
                 <GuideClusters />
               </div>
             )

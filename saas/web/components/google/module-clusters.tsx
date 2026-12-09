@@ -1,7 +1,9 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { RoleMotCleMenu } from "@/components/google/role-mot-cle";
+import type { RoleMotCle } from "@/lib/google/choix";
 import { fermerSurPlace } from "@/lib/meta/sur-place";
 import type { Vue } from "@/lib/google/lecture";
 import { avecParams, PARAM_DEPLIE, PARAM_GRAPPE, PARAM_MOT_CLE } from "@/lib/google/termes";
@@ -55,8 +57,43 @@ type Patch = Partial<Record<typeof PARAM_GRAPPE | typeof PARAM_MOT_CLE | typeof 
  *  lecture, et « retour » doit quitter la page, pas défaire dix clics. */
 const changer = (patch: Patch) => fermerSurPlace(avecParams(`${window.location.pathname}${window.location.search}${window.location.hash}`, patch));
 
-export function ModuleClusters({ module, vue }: { module: Lu; vue: Vue }) {
+/** Le rôle des mots-clés (ticket 15) : la campagne du module, les rôles posés
+ *  sur elle, et le droit de les changer. Les deux tableaux lisent le même état,
+ *  mis à jour dès que la base a accepté un rôle. */
+type Roles = { campagne: string; roles: Record<string, RoleMotCle>; peutEditer: boolean; poser: (motCle: string, role: RoleMotCle | null) => void };
+
+function RoleDe({ r, motCle }: { r: Roles; motCle: string }) {
+  // La ligne « Sans mot-clé déclencheur » (clé vide) n'est pas un mot-clé.
+  if (!motCle) return null;
+  return <RoleMotCleMenu campagne={r.campagne} motCle={motCle} role={r.roles[motCle] ?? null} peutEditer={r.peutEditer} poser={r.poser} />;
+}
+
+export function ModuleClusters({
+  module,
+  vue,
+  campagne,
+  roles: rolesLus,
+  peutEditer,
+}: {
+  module: Lu;
+  vue: Vue;
+  campagne: string;
+  roles: Record<string, RoleMotCle>;
+  peutEditer: boolean;
+}) {
   const url = useSearchParams();
+  const [roles, setRoles] = useState(rolesLus);
+  // Une relecture du serveur (autre campagne, autre compte) fait foi.
+  useEffect(() => setRoles(rolesLus), [rolesLus]);
+  const poser = useCallback(
+    (motCle: string, role: RoleMotCle | null) =>
+      setRoles((avant) => {
+        const { [motCle]: _ancien, ...reste } = avant;
+        return role ? { ...reste, [motCle]: role } : reste;
+      }),
+    []
+  );
+  const r: Roles = { campagne, roles, peutEditer, poser };
   const gg = url.get(PARAM_GRAPPE);
   const gk = url.get(PARAM_MOT_CLE);
   const gl = url.get(PARAM_DEPLIE);
@@ -76,7 +113,7 @@ export function ModuleClusters({ module, vue }: { module: Lu; vue: Vue }) {
   return (
     <div className="min-w-0 space-y-5">
       <ChoixCluster clusters={module.clusters} choisi={analyse?.cluster.id ?? null} />
-      {analyse ? <ClusterChoisi a={analyse} vue={vue} ctrMedian={module.ctrMedian} ouvert={gk} /> : <VueEnsemble module={module} ouvert={gk} deplie={gl} />}
+      {analyse ? <ClusterChoisi a={analyse} vue={vue} ctrMedian={module.ctrMedian} ouvert={gk} r={r} /> : <VueEnsemble module={module} ouvert={gk} deplie={gl} r={r} />}
     </div>
   );
 }
@@ -127,7 +164,7 @@ function Chiffre({ valeur, nom, title }: { valeur: string; nom: ReactNode; title
   );
 }
 
-function ClusterChoisi({ a, vue, ctrMedian, ouvert }: { a: AnalyseCluster; vue: Vue; ctrMedian: number | null; ouvert: string | null }) {
+function ClusterChoisi({ a, vue, ctrMedian, ouvert, r }: { a: AnalyseCluster; vue: Vue; ctrMedian: number | null; ouvert: string | null; r: Roles }) {
   const c = a.cluster;
   const constat = constatDe(a);
   const ecart = ecartDe(a);
@@ -181,7 +218,7 @@ function ClusterChoisi({ a, vue, ctrMedian, ouvert }: { a: AnalyseCluster; vue: 
         )}
       </p>
 
-      {a.motsCles.length > 0 && <TableauCluster a={a} vue={vue} ouvert={ouvert} />}
+      {a.motsCles.length > 0 && <TableauCluster a={a} vue={vue} ouvert={ouvert} r={r} />}
 
       {vue === "conversion" && (
         <p className="mt-2 text-[12.5px] text-muted">
@@ -218,7 +255,7 @@ function vides(n: number, classe: string, premier = false) {
 }
 
 /** Une ligne par mot-clé, trois groupes de colonnes nommés, puis le Ciblage. */
-function TableauCluster({ a, vue, ouvert }: { a: AnalyseCluster; vue: Vue; ouvert: string | null }) {
+function TableauCluster({ a, vue, ouvert, r }: { a: AnalyseCluster; vue: Vue; ouvert: string | null; r: Roles }) {
   const [tout, setTout] = useState(false);
   const { ici, court } = COLONNES[vue];
   const fort = a.cluster.couleur.fort;
@@ -298,6 +335,7 @@ function TableauCluster({ a, vue, ouvert }: { a: AnalyseCluster; vue: Vue; ouver
                       </span>{" "}
                       {estOuvert ? "▾" : "▸"} {nomMotCle(k.motCle)}
                     </button>
+                    <RoleDe r={r} motCle={k.motCle} />
                   </td>
                   {court.map((col, i) => (
                     <td key={col.nom} className={`${TD} ${N} ${G0} ${i === 0 ? SEP : ""}`}>
@@ -384,7 +422,7 @@ function LigneTerme({ t, n }: { t: Lien; n: number }) {
   );
 }
 
-function VueEnsemble({ module, ouvert, deplie }: { module: Lu; ouvert: string | null; deplie: string | null }) {
+function VueEnsemble({ module, ouvert, deplie, r }: { module: Lu; ouvert: string | null; deplie: string | null; r: Roles }) {
   const v = useMemo(() => vueEnsemble(module), [module]);
   const detail = useMemo(() => (ouvert ? detailMotCle(module, ouvert) : []), [module, ouvert]);
   // Après les 6 colonnes fixes (mot-clé, termes, clics, CTR, CPC, clusters) :
@@ -451,6 +489,7 @@ function VueEnsemble({ module, ouvert, deplie }: { module: Lu; ouvert: string | 
                       >
                         {estOuvert ? "▾" : "▸"} {nomMotCle(l.motCle)}
                       </button>
+                      <RoleDe r={r} motCle={l.motCle} />
                     </td>
                     <td className={`${TD} ${N}`}>
                       {l.n} <span className="text-[10px] text-muted">/ {l.nTotal ?? "—"}</span>

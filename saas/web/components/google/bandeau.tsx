@@ -20,6 +20,7 @@ import {
   type Vue,
 } from "@/lib/google/lecture";
 import { choixCampagne, lienGoogle, METRIQUES_DE_LA_VUE, type Params } from "@/lib/google/liens";
+import type { Objectif } from "@/lib/google/choix";
 
 // ── MODULE 1 · LE BANDEAU DE COMMANDES ───────────────────────────────────────
 //
@@ -53,6 +54,7 @@ export function BandeauGoogle({
   periode,
   raccourcis,
   hier,
+  objectifs,
 }: {
   lecture: string;
   params: Params;
@@ -63,6 +65,9 @@ export function BandeauGoogle({
   raccourcis: Raccourci[];
   /** La borne haute des dates choisissables : le jour en cours est exclu. */
   hier: string;
+  /** Les Objectifs de campagne posés, par ID (ticket 15) : choisir une
+   *  campagne qui en a un part de sa vue (`choixCampagne`). */
+  objectifs: Record<string, Objectif>;
 }) {
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
@@ -108,7 +113,7 @@ export function BandeauGoogle({
         <SegmentVue vue={vue} params={params} visible={detache} />
 
         <div className={`relative flex min-w-0 items-center gap-2 ${enCours ? "opacity-70" : ""}`}>
-          <ChoixCampagne campagnes={campagnes} choisie={campagneChoisie} periode={periode} compact={detache} choisir={(cle) => aller(choixCampagne(cle))} />
+          <ChoixCampagne campagnes={campagnes} choisie={campagneChoisie} periode={periode} compact={detache} choisir={(cle) => aller(choixCampagne(cle, cle ? objectifs[cle] ?? null : null))} />
           <ChoixPeriode periode={periode} raccourcis={raccourcis} hier={hier} compact={detache} choisir={(from, to) => aller({ from, to })} />
         </div>
       </div>

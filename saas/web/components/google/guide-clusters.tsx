@@ -8,6 +8,9 @@
 // la mini-carte du ticket 18, et le dernier les rôles du ticket 15 : le texte
 // validé est celui du module entier.
 
+import { Fragment } from "react";
+import { ROLES } from "@/lib/google/choix";
+
 const BLOC = "min-w-0 rounded-[10px] border border-line px-3 py-2.5 text-[12.5px] text-ink";
 const LISTE = "ml-4 mt-1 space-y-1.5";
 
@@ -82,19 +85,19 @@ export function GuideClusters() {
         </div>
         <div className={BLOC}>
           <h4 className="mb-1.5 text-[13.5px] font-semibold">Les rôles du mot-clé, posés par toi</h4>
+          {/* Le texte vit dans `ROLES` (`lib/google/choix.ts`), que le menu
+              de rôle de chaque ligne lit aussi : une seule légende. */}
           <dl>
-            <dt className="mt-1 font-semibold">Conversion</dt>
-            <dd className="text-muted">Il doit amener des conversions. On le juge sur la conversion choisie.</dd>
-            <dt className="mt-1 font-semibold">Trafic</dt>
-            <dd className="text-muted">Il doit amener des visites, pas forcément des conversions.</dd>
-            <dt className="mt-1 font-semibold">Exploration</dt>
-            <dd className="text-muted">Il sert à découvrir de nouveaux clusters : qu&apos;il soit dilué est voulu.</dd>
-            <dt className="mt-1 font-semibold">Marque</dt>
-            <dd className="text-muted">Il protège le nom de la marque.</dd>
-            <dt className="mt-1 font-semibold">Test</dt>
-            <dd className="text-muted">Il vient d&apos;être ajouté, il reste à évaluer.</dd>
+            {ROLES.map((r) => (
+              <Fragment key={r.cle}>
+                <dt className="mt-1 font-semibold">{r.nom}</dt>
+                <dd className="text-muted">{r.sert}</dd>
+              </Fragment>
+            ))}
           </dl>
-          <p className="mt-1.5 text-[12.5px] text-muted">Un seul rôle par mot-clé. Pulse ne le devine jamais : « sans rôle » tant que tu ne l&apos;as pas posé.</p>
+          <p className="mt-1.5 text-[12.5px] text-muted">
+            Un seul rôle par mot-clé, choisi dans le menu sur sa ligne. Pulse ne le devine jamais : « sans rôle » tant que tu ne l&apos;as pas posé.
+          </p>
         </div>
       </div>
     </details>
