@@ -46,7 +46,7 @@ d'annonces (bloque la partie images du 08 ; même question que Meta).
 | 20 | [Tester l'historique des clusters](20-tester-l-historique-des-clusters.md) | — | recherche | resolved |
 | 19 | [Réparer la récolte des négatifs](19-reparer-la-recolte-des-negatifs.md) | — (part de `main`) | récolte | resolved, PR #25 à fusionner |
 | 16 | [Les positions de la carte](16-les-positions-de-la-carte.md) | 19 (un ticket de schéma à la fois) | traitement, schéma | PR #26, section 32 à jouer |
-| 15 | [L'objectif de campagne et le rôle du mot-clé](15-objectif-de-campagne-et-role-du-mot-cle.md) | fusion de #23 (l'écran) | schéma, écriture, page | à faire |
+| 15 | [L'objectif de campagne et le rôle du mot-clé](15-objectif-de-campagne-et-role-du-mot-cle.md) | fusion de #23 (l'écran) | schéma, écriture, page | PR #27 (sur la #23), section 33 à jouer |
 | 21 | [Afficher les chiffres du mot-clé](21-afficher-les-chiffres-du-mot-cle.md) | fusion de #23 et #24 | lecture, page | à faire |
 | 18 | [La carte et la mini-carte](18-la-carte-et-la-mini-carte.md) | 16, fusion de #23 | page | à faire |
 | 13 | [Choisir la conversion](13-choisir-la-conversion.md) | grilling à faire | — | — |
