@@ -5,7 +5,7 @@ import type { createClient } from "@/lib/supabase/server";
 // POURQUOI CE MODULE EXISTE. Le ticket 20 a fait taire les mesures trouées
 // DANS LE PAYLOAD — donc dans le rapport hebdo et dans l'email, qui le lisent
 // tous les deux. Les pages de l'application, elles, ne lisent pas le payload :
-// `lib/report.ts`, `lib/couts.ts` et `lib/channels.ts` interrogent
+// `lib/report.ts`, `lib/budget/donnees.ts` et `lib/channels.ts` interrogent
 // `meta_ads_insights` et `google_ads_insights` eux-mêmes. Les mêmes lignes,
 // donc le même trou, par un autre chemin — et aucune des protections du
 // ticket 20 ne s'y appliquait. Ce module fait traverser le signal une seconde

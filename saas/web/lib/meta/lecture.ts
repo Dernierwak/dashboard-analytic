@@ -110,7 +110,7 @@ export function nomAttribution(reglage: string): string {
 // ── La lecture paginée ───────────────────────────────────────────────────────
 
 /** PostgREST plafonne une réponse à 1 000 lignes et tronque EN SILENCE
- *  (`CLAUDE.md` §8). Même patron que `lib/couts.ts` et `lib/changements-api.ts`,
+ *  (`CLAUDE.md` §8). Même patron que `lib/budget/donnees.ts` et `lib/changements-api.ts`,
  *  avec l'erreur LEVÉE : le client PostgREST ne jette jamais, et une colonne
  *  absente se lirait sinon comme une table vide — donc des « — » partout sans
  *  cause. */
