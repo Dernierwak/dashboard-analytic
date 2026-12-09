@@ -62,7 +62,7 @@ export type ChangementGoogle = {
 export const CE_QUE_PULSE_GARDE: Record<string, string> = {
   budget: "les budgets quotidiens",
   enchere: "les enchères au clic, les stratégies d'enchères, les coûts par acquisition et retours publicitaires visés",
-  motcle: "les mots-clés ajoutés, supprimés, mis en pause ou réactivés",
+  motcle: "les mots-clés ajoutés, supprimés, mis en pause ou réactivés, les mots-clés négatifs ajoutés ou retirés d'une campagne ou d'un groupe d'annonces, et les listes de négatifs créées, modifiées, supprimées, associées à une campagne ou retirées",
   statut: "les mises en pause, réactivations et suppressions de campagnes et de groupes d'annonces",
   creatif: "les annonces ajoutées ou retirées, et les éléments (titres, descriptions, images, vidéos, siteliens, accroches…) créés, modifiés, ajoutés ou retirés",
   autre: "les campagnes créées",

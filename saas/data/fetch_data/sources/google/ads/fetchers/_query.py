@@ -69,6 +69,18 @@ def entetes(access_token: str, login_customer_id: str | None = None) -> dict:
     return h
 
 
+def jour_declare(brut) -> str | None:
+    """Le jour d'une date déclarée, sans l'heure.
+
+    Depuis la v26, Google ne donne plus `campaign.start_date` mais
+    `campaign.start_date_time` (« yyyy-MM-dd HH:mm:ss ») : la requête qui
+    demandait l'ancien champ était refusée entière (« Request contains an
+    invalid argument », passage 48146689901) et aucun budget Google n'a jamais
+    été relevé. Le plan Budget compte en jours : l'heure ne sert pas.
+    """
+    return str(brut)[:10] if brut else None
+
+
 def fin_declaree(brut) -> str | None:
     """Google Ads ecrit 2037-12-30 pour « pas de date de fin ».
 
