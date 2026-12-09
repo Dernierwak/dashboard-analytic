@@ -49,6 +49,8 @@ d'annonces (bloque la partie images du 08 ; même question que Meta).
 | 15 | [L'objectif de campagne et le rôle du mot-clé](15-objectif-de-campagne-et-role-du-mot-cle.md) | fusion de #23 (l'écran) | schéma, écriture, page | PR #27 (sur la #23), section 33 à jouer |
 | 21 | [Afficher les chiffres du mot-clé](21-afficher-les-chiffres-du-mot-cle.md) | fusion de #23 et #24 | lecture, page | PR #28 (sur la #27) |
 | 18 | [La carte et la mini-carte](18-la-carte-et-la-mini-carte.md) | 16, fusion de #23 | page | PR #31 (sur la #28) |
+| 22 | [Lire les semaines autour d'une modification](22-lire-les-semaines-autour-d-une-modification.md) | 19, fusion de #24 et #25 | schéma (34), récolte | à faire |
+| 23 | [L'écran de l'avant / après](23-l-ecran-avant-apres.md) | 22, fusion de #23 | lecture, page | à faire |
 | 13 | [Choisir la conversion](13-choisir-la-conversion.md) | grilling à faire | — | — |
 | 12 | L'avant / après (dans le [ticket 12](12-les-changements-lisibles-sur-la-courbe.md)) | 19 ; lecture des semaines par le worker (ticket 20) | — | maquette validée |
 
