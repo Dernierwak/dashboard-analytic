@@ -1,23 +1,31 @@
 import Link from "next/link";
-import { GrapheGroupes, LienGardeGrappe } from "@/components/google/groupes-graphe";
+import { GuideClusters } from "@/components/google/guide-clusters";
+import { ListeGroupes } from "@/components/google/groupes-liste";
+import { LienGardeEtat } from "@/components/google/lien-garde-etat";
+import { ModuleClusters } from "@/components/google/module-clusters";
+import type { ModuleClusters as ContenuClusters } from "@/lib/google/clusters";
 import { lienGoogle, type Params } from "@/lib/google/liens";
-import { nombre, TIRET } from "@/lib/google/lecture";
+import { nombre, TIRET, type Vue } from "@/lib/google/lecture";
 import { chiffre, MODES, TAILLES, TAILLES_SANS_OBJET, TAILLE_PAR_DEFAUT, TRIS, TRI_PAR_DEFAUT, type Chiffres, type GroupesDeTermes, type ModeGroupes, type Taille } from "@/lib/google/termes";
 
 // ── MODULE 6 · LES GROUPES DE TERMES ─────────────────────────────────────────
 //
-// Spec Google, § « Groupes de termes » ; user stories 69 à 82 ; décision :
-// carte, issue 21 (le graphe en grappes de la maquette `87a4b5c`, validé par
-// David). Ce que les gens ont tapé avant de voir une annonce Search, rangé en
-// grappes. Le calcul vient de `lib/google/termes.ts` (testé) ; ce composant
-// écrit les liens et les chiffres, le graphe est tenu par le navigateur
-// (`groupes-graphe.tsx`, survol et fiche sans relire la page).
+// Spec Google, § « Groupes de termes » ; user stories 69 à 82. Ce que les gens
+// ont tapé avant de voir une annonce Search, rangé de deux façons. Le calcul
+// vient de `lib/google/termes.ts` (testé) ; ce composant écrit les liens et les
+// chiffres :
+//   · mode Mots-clés : la liste des grappes et leurs termes (`groupes-liste.tsx`) ;
+//   · mode Clusters Google : le module du ticket 17 (`module-clusters.tsx`,
+//     calcul dans `lib/google/clusters.ts`) et son module d'information
+//     (`guide-clusters.tsx`). Le graphe « comme un Obsidian » est parti ; la
+//     carte de proximité arrive au ticket 18.
 //
-// L'état vit dans l'URL : `gm` (mode), `gc` (campagne), `gt` (taille), `gr`
-// (tri du classement), et `gg` (la grappe choisie), que le navigateur tient
-// seul (`groupes-graphe.tsx`). Chaque lien n'énumère que ce qu'il change
-// (`CLAUDE.md` §8) et garde l'ancre du module ; changer de mode ou de
-// campagne perd la grappe choisie, qui n'y existe plus.
+// L'état vit dans l'URL : `gm` (mode), `gc` (campagne), `gt` (rangement des
+// termes), `gr` (tri du classement), et ce que le navigateur tient seul — `gg`
+// (la grappe choisie), `gk` et `gl` (le mot-clé ouvert et le cluster déplié du
+// module Clusters). Chaque lien n'énumère que ce qu'il change (`CLAUDE.md` §8)
+// et garde l'ancre du module ; changer de mode ou de campagne perd la grappe
+// choisie, qui n'y existe plus.
 
 const ANCRE = "#groupes";
 const lien = (params: Params, patch: Record<string, string | null>) => `${lienGoogle(params, patch)}${ANCRE}`;
@@ -29,10 +37,9 @@ const pastille = (actif: boolean) =>
  *  voyait « ni la différence, ni qui fait quoi » (retour du 2026-12-01). */
 const CE_QUE_MONTRE: Record<ModeGroupes, string> = {
   "mots-cles": "Sous le mot-clé que tu as écrit et qui les a déclenchées, avec leur coût et leur type de correspondance.",
-  clusters: "Dans les groupes de sens que Google forme lui-même, sur 90 jours. Google n'en donne pas le coût.",
+  clusters: "Dans les groupes de sens que Google forme lui-même, sur 90 jours, avec les mots-clés qui y ont amené leurs termes.",
 };
-const SANS_OBJET = "Google ne donne pas le coût d'un cluster : les ronds ne peuvent pas suivre le coût.";
-const SANS_GRAPPE_CLUSTERS = "Aucun cluster de Google lu pour ce choix : ils arrivent au prochain passage de la récolte.";
+const SANS_OBJET = "Google ne donne pas le coût d'un cluster : les termes ne peuvent pas se ranger par coût.";
 
 const NOMS_TOTAUX: Record<Taille, string> = { clics: "clics", impressions: "impressions", conversions: "conversions", cout: "CHF de coût" };
 
@@ -50,7 +57,19 @@ function LigneChiffres({ chiffres, titre }: { chiffres: Chiffres; titre: string 
   );
 }
 
-export function GroupesDeTermes({ groupes, params }: { groupes: GroupesDeTermes; params: Params }) {
+export function GroupesDeTermes({
+  groupes,
+  clusters,
+  vue,
+  params,
+}: {
+  groupes: GroupesDeTermes;
+  /** Le module Clusters, en mode Clusters (`lib/google/clusters.ts`). */
+  clusters: ContenuClusters | null;
+  /** La vue de la page : les colonnes du module Clusters la suivent. */
+  vue: Vue;
+  params: Params;
+}) {
   return (
     <section id="groupes" aria-labelledby="titre-groupes" className="min-w-0 scroll-mt-24">
       <div className="mb-5 min-w-0">
@@ -109,36 +128,55 @@ export function GroupesDeTermes({ groupes, params }: { groupes: GroupesDeTermes;
                 </Link>
               ))}
             </nav>
-            <nav aria-label="Taille des ronds" className="flex flex-wrap items-center gap-1 text-[12.5px]">
-              <span className="mr-1 text-muted">Taille des ronds</span>
-              {TAILLES.map((t) =>
-                TAILLES_SANS_OBJET[groupes.mode].includes(t.cle) ? (
-                  // Barré, pas caché : le client voit que le chiffre manque chez Google (user story 72).
-                  <span key={t.cle} aria-disabled="true" title={SANS_OBJET} className="cursor-not-allowed rounded-full border border-line px-3 py-1 text-muted line-through">
-                    {t.nom}
-                  </span>
-                ) : (
-                  // Le défaut ne s'écrit pas : `/google#groupes` se partage.
-                  // Changer la taille garde la grappe choisie (`LienGardeGrappe`).
-                  <LienGardeGrappe key={t.cle} href={lien(params, { gt: t.cle === TAILLE_PAR_DEFAUT ? null : t.cle })} className={pastille(groupes.taille === t.cle)}>
-                    {t.nom}
-                  </LienGardeGrappe>
-                )
-              )}
-            </nav>
+            {/* Le mode Clusters n'a pas de rangement : ses colonnes suivent la vue. */}
+            {groupes.mode === "mots-cles" && (
+              <nav aria-label="Ranger les termes par" className="flex flex-wrap items-center gap-1 text-[12.5px]">
+                <span className="mr-1 text-muted">Ranger les termes par</span>
+                {TAILLES.map((t) =>
+                  TAILLES_SANS_OBJET[groupes.mode].includes(t.cle) ? (
+                    // Barré, pas caché : le client voit que le chiffre manque chez Google (user story 72).
+                    <span key={t.cle} aria-disabled="true" title={SANS_OBJET} className="cursor-not-allowed rounded-full border border-line px-3 py-1 text-muted line-through">
+                      {t.nom}
+                    </span>
+                  ) : (
+                    // Le défaut ne s'écrit pas : `/google#groupes` se partage.
+                    // Changer le rangement garde la grappe choisie (`LienGardeEtat`).
+                    <LienGardeEtat key={t.cle} href={lien(params, { gt: t.cle === TAILLE_PAR_DEFAUT ? null : t.cle })} className={pastille(groupes.taille === t.cle)}>
+                      {t.nom}
+                    </LienGardeEtat>
+                  )
+                )}
+              </nav>
+            )}
           </div>
 
           {groupes.campagneInconnue ? (
             <p className="text-[14px] text-muted">
               La campagne demandée n&apos;est pas une campagne Search lue sur la période : aucun terme à montrer pour elle.
             </p>
+          ) : groupes.mode === "clusters" ? (
+            !clusters || clusters.etat !== "lu" ? (
+              <p className="max-w-[80ch] text-[14px] text-muted">{clusters?.phrase ?? "Les clusters de Google n'ont pas pu être lus."}</p>
+            ) : (
+              <div className="min-w-0 space-y-5">
+                {groupes.phrases.length > 0 && (
+                  <div className="space-y-1">
+                    {groupes.phrases.map((p) => (
+                      <p key={p} className="text-[12.5px] text-muted">
+                        {p}
+                      </p>
+                    ))}
+                  </div>
+                )}
+                <ModuleClusters module={clusters} vue={vue} />
+                <GuideClusters />
+              </div>
+            )
           ) : groupes.grappes.length === 0 ? (
             <p className="text-[14px] text-muted">
-              {groupes.mode === "clusters"
-                ? SANS_GRAPPE_CLUSTERS
-                : groupes.termesDepuis
-                  ? "Aucun terme de recherche lu sur cette période."
-                  : "Les termes de recherche n'ont pas encore été récoltés : ils arrivent au prochain passage de la récolte."}
+              {groupes.termesDepuis
+                ? "Aucun terme de recherche lu sur cette période."
+                : "Les termes de recherche n'ont pas encore été récoltés : ils arrivent au prochain passage de la récolte."}
             </p>
           ) : (
             <>
@@ -158,9 +196,8 @@ export function GroupesDeTermes({ groupes, params }: { groupes: GroupesDeTermes;
                 )}
                 {groupes.partMasquee !== null && (
                   <p className="text-[12.5px] text-muted">
-                    <b className="font-semibold text-ink">{nombre(groupes.partMasquee * 100)} %</b> des clics{" "}
-                    {groupes.mode === "clusters" ? "des clusters" : "des campagnes"} viennent de
-                    recherches que Google ne liste pas (seuil de confidentialité, non publié). La liste n&apos;est jamais le tout.
+                    <b className="font-semibold text-ink">{nombre(groupes.partMasquee * 100)} %</b> des clics des campagnes viennent de recherches que Google
+                    ne liste pas (seuil de confidentialité, non publié). La liste n&apos;est jamais le tout.
                   </p>
                 )}
                 {groupes.phrases.map((p) => (
@@ -169,9 +206,7 @@ export function GroupesDeTermes({ groupes, params }: { groupes: GroupesDeTermes;
                   </p>
                 ))}
               </div>
-              <GrapheGroupes
-                // Remonté au changement de réglage : la disposition se recalcule
-                // et les bulles éclosent de nouveau.
+              <ListeGroupes
                 key={`${groupes.mode}-${groupes.campagne ?? "toutes"}-${groupes.taille}`}
                 grappes={groupes.grappes}
                 taille={groupes.taille}
@@ -181,7 +216,7 @@ export function GroupesDeTermes({ groupes, params }: { groupes: GroupesDeTermes;
                 tris={TRIS.map((t) => ({
                   cle: t.cle,
                   nom: t.nom,
-                  // Le défaut ne s'écrit pas, comme la taille.
+                  // Le défaut ne s'écrit pas, comme le rangement.
                   href: TAILLES_SANS_OBJET[groupes.mode].includes(t.cle) ? null : lien(params, { gr: t.cle === TRI_PAR_DEFAUT ? null : t.cle }),
                   active: groupes.tri === t.cle,
                 }))}
