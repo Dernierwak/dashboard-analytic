@@ -179,6 +179,24 @@ export async function rangerCampagne(p: {
   const annee = (poste.data ?? [])[0]?.annee as number | undefined;
   if (poste.error || annee === undefined)
     return { ok: false, message: "Ce Poste n'existe plus — recharge la page." };
+  // Une Campagne mise de côté a déjà sa ligne (poste_id NULL) : la ranger,
+  // c'est lui donner un Poste. Seule une ligne SANS Poste se met à jour ici —
+  // une Campagne rangée ailleurs ne change pas de Poste en douce.
+  const deCote = await supabase
+    .from("budget_rangements")
+    .update({ poste_id: p.posteId })
+    .eq("user_id", compte.uid)
+    .eq("annee", annee)
+    .eq("channel", p.channel)
+    .eq("campaign_id", campaignId)
+    .is("poste_id", null)
+    .select("id");
+  if (deCote.error) return { ok: false, message: "Campagne non rangée — réessaie." };
+  const repris = (deCote.data ?? [])[0]?.id as string | undefined;
+  if (repris) {
+    revalidatePath("/couts");
+    return { ok: true, id: repris };
+  }
   const r = await supabase
     .from("budget_rangements")
     .insert({ user_id: compte.uid, annee, poste_id: p.posteId, channel: p.channel, campaign_id: campaignId })
@@ -192,6 +210,36 @@ export async function rangerCampagne(p: {
   return { ok: true, id };
 }
 
+// Mettre de côté : un rangement sans Poste (section 31 bis). La Campagne sort
+// des Non rangées et d'« À régler » ; sa dépense compte toujours dans l'année.
+export async function mettreDeCote(p: {
+  annee: number;
+  channel: Plateforme;
+  campaignId: string;
+}): Promise<Reponse> {
+  const compte = await getCompteActif();
+  if (!compte.peutEditer) return LECTURE_SEULE;
+  if (p.channel !== "meta" && p.channel !== "google")
+    return { ok: false, message: "Plateforme inconnue." };
+  if (!Number.isInteger(p.annee) || p.annee < 2000 || p.annee > 2100)
+    return { ok: false, message: "Année illisible." };
+  const campaignId = p.campaignId.trim();
+  if (!campaignId) return { ok: false, message: "Campagne sans identifiant." };
+  const supabase = createClient();
+  const r = await supabase
+    .from("budget_rangements")
+    .insert({ user_id: compte.uid, annee: p.annee, poste_id: null, channel: p.channel, campaign_id: campaignId })
+    .select("id");
+  if (r.error?.code === "23505")
+    return { ok: false, message: "Cette campagne est déjà rangée — recharge la page." };
+  const id = (r.data ?? [])[0]?.id as string | undefined;
+  if (r.error || !id) return { ok: false, message: "Campagne non mise de côté — réessaie." };
+  revalidatePath("/couts");
+  return { ok: true, id };
+}
+
+// Retirer d'un Poste OU remettre une Campagne mise de côté : dans les deux
+// cas sa ligne part, et elle revient dans les Non rangées.
 export async function retirerCampagne(p: {
   annee: number;
   channel: Plateforme;

@@ -42,7 +42,7 @@ export type DonneesPlan =
       /** Les régies muettes sur la fenêtre de l'année : ce qui explique chaque « — ». */
       muets: CanalMuetLive[];
     }
-  // Les tables du plan manquent : la migration 028 n'a pas été jouée. La page
+  // Les tables du plan manquent : la section 31 n'a pas été jouée. La page
   // le dit au lieu d'afficher un plan vide qui se lirait « aucun Poste ».
   | { etat: "migration"; annee: number };
 
@@ -139,7 +139,43 @@ async function lireReleve(
     total: nombre(l.total_budget),
     statut: l.status,
   }));
+  const paliers = await lirePaliersGoogle(supabase, uid, jusquau);
+  for (const c of campagnes) if (c.channel === "google") c.paliers = paliers.get(c.campaignId);
   return { releveLe: retenus.map((x) => x.d).sort()[0], campagnes };
+}
+
+// LES PALIERS GOOGLE — chaque relevé de l'année est une photo du journalier ;
+// on ne garde que les jours où il a CHANGÉ. C'est tout l'historique qu'on aura :
+// l'API ne dit pas ce que valait un budget avant (`budgets.py`). Lu depuis le
+// 1er janvier de l'année du relevé : un palier d'avant ne compte dans aucun
+// jour de l'année.
+async function lirePaliersGoogle(
+  supabase: Client,
+  uid: string,
+  jusquau: string
+): Promise<Map<string, { des: string; journalier: number }[]>> {
+  type Photo = { campaign_id: string; captured_on: string; daily_budget: unknown };
+  const photos = await toutesLesLignes<Photo>(() =>
+    supabase
+      .from("platform_budgets")
+      .select("campaign_id, captured_on, daily_budget")
+      .eq("user_id", uid)
+      .eq("channel", "google")
+      .gte("captured_on", `${jusquau.slice(0, 4)}-01-01`)
+      .lte("captured_on", jusquau)
+      .order("campaign_id", { ascending: true })
+      .order("captured_on", { ascending: true })
+  );
+  const out = new Map<string, { des: string; journalier: number }[]>();
+  for (const p of photos) {
+    const j = nombre(p.daily_budget);
+    if (j === null || j <= 0) continue;
+    const liste = out.get(String(p.campaign_id)) ?? [];
+    if (liste.length === 0 || liste[liste.length - 1].journalier !== j)
+      liste.push({ des: String(p.captured_on).slice(0, 10), journalier: j });
+    out.set(String(p.campaign_id), liste);
+  }
+  return out;
 }
 
 async function lireDepenses(
@@ -229,7 +265,7 @@ export async function getPlan(anneeDemandee?: number): Promise<DonneesPlan> {
   }
 
   const [rangements, enveloppe, releve, depenses, muets, prochainPassage, annees] = await Promise.all([
-    toutesLesLignes<{ poste_id: string; channel: string; campaign_id: string }>(() =>
+    toutesLesLignes<{ poste_id: string | null; channel: string; campaign_id: string }>(() =>
       supabase
         .from("budget_rangements")
         .select("poste_id, channel, campaign_id")
@@ -255,7 +291,8 @@ export async function getPlan(anneeDemandee?: number): Promise<DonneesPlan> {
     fin: String(p.fin).slice(0, 10),
   }));
   const rang: Rangement[] = rangements.map((r) => ({
-    posteId: String(r.poste_id),
+    // NULL : mise de côté (section 31 bis).
+    posteId: r.poste_id === null ? null : String(r.poste_id),
     channel: r.channel === "google" ? "google" : "meta",
     campaignId: String(r.campaign_id),
   }));

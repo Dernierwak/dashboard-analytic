@@ -8,7 +8,7 @@
 
 import { useEffect, useState } from "react";
 import { saveBudget } from "@/app/actions";
-import { chf, jourLong, ID_NON_RANGEES, type Alerte, type LecturePlan } from "@/lib/budget/plan";
+import { chf, jourLong, ID_DE_COTE, ID_NON_RANGEES, type Alerte, type LecturePlan } from "@/lib/budget/plan";
 import { COULEUR_NON_RANGEES, couleurPoste, debutsDeMois, joursDansAnnee, MOIS_FRISE } from "@/lib/budget/frise";
 import { Montant, PointAlerte, TexteAlerte, usePlanCtx } from "@/components/budget/commun";
 
@@ -218,7 +218,7 @@ function Courbe({ lecture }: { lecture: LecturePlan }) {
             strokeWidth={2}
             strokeLinejoin="round"
             strokeLinecap="round"
-            strokeDasharray={s.id === ID_NON_RANGEES ? "3 4" : undefined}
+            strokeDasharray={s.id === ID_NON_RANGEES ? "3 4" : s.id === ID_DE_COTE ? "1 3" : undefined}
             points={s.valeurs.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}
           />
         ))}

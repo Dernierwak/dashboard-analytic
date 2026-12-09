@@ -28,10 +28,16 @@ export type CampagneRelevee = {
   journalier: number | null;
   total: number | null;
   statut: string | null;
+  /** Google seulement : le journalier de chaque relevé de l'année où il a
+   *  changé, du plus ancien au plus récent (`des` = jour du relevé). L'API ne
+   *  donne aucun historique de budget (`budgets.py`) : ces photos sont tout ce
+   *  qu'on sait des changements. */
+  paliers?: { des: string; journalier: number }[];
 };
 
 export type PosteSaisi = { id: string; nom: string; allocation: number; debut: string; fin: string };
-export type Rangement = { posteId: string; channel: Plateforme; campaignId: string };
+/** `posteId` null : la Campagne est mise de côté (section 31 bis du SQL). */
+export type Rangement = { posteId: string | null; channel: Plateforme; campaignId: string };
 /** La dépense réelle d'une Campagne un jour donné. */
 export type DepenseJour = {
   date: string;
@@ -66,7 +72,21 @@ export type Pourquoi =
   | "deborde"      // budget total qui court sur l'année suivante : aucune part n'est attribuable
   | "sans-budget"; // aucun relevé de budget pour elle
 
-export type Planifie = { valeur: number } | { valeur: null; pourquoi: Pourquoi };
+/** Un planifié Google à budget journalier : une ESTIMATION. Google ajuste la
+ *  dépense d'un jour à l'autre, ce n'est pas un montant fixé comme chez Meta
+ *  (David, 2026-12-09). On garde de quoi l'expliquer dans la bulle. */
+export type Estimation = {
+  du: string;
+  au: string;
+  paliers: { du: string; au: string; journalier: number }[];
+  /** Jour du premier relevé quand la campagne a couru avant lui : avant ce
+   *  jour, le budget n'est pas connu et le premier relevé le remplace. */
+  avantReleve: string | null;
+};
+
+export type Planifie =
+  | { valeur: number; estime?: Estimation }
+  | { valeur: null; pourquoi: Pourquoi };
 
 export type LectureCampagne = {
   cle: string;
@@ -79,6 +99,9 @@ export type LectureCampagne = {
   /** Dépensé cette année, jour en cours exclu ; `null` si la plateforme est muette. */
   depense: number | null;
   posteId: string | null;
+  /** Mise de côté : « manuel » par le client, « auto » pour une ancienne
+   *  campagne (lancée avant l'année, hors diffusion, rien dépensé cette année). */
+  deCote: "manuel" | "auto" | null;
 };
 
 export type LecturePoste = {
@@ -97,6 +120,8 @@ export type LecturePoste = {
   campagnes: LectureCampagne[];
   /** Somme des planifiés CONNUS. */
   planifie: number;
+  /** Au moins un planifié de Campagne est une estimation (Google). */
+  estime: boolean;
   /** Campagnes sans planifié : tant qu'il y en a une, le planifié est incomplet. */
   inconnues: number;
   /** planifié / Allocation − 1 ; `null` si incomplet, sans Campagne ou sans Allocation. */
@@ -129,6 +154,9 @@ export type LecturePlan = {
   depense: number | null;
   postes: LecturePoste[];
   nonRangees: { campagnes: LectureCampagne[]; depense: number | null };
+  /** Hors plan : ni dans « À régler », ni dans les Non rangées. Leur dépense
+   *  compte toujours dans celle de l'année — l'argent est parti. */
+  deCote: { campagnes: LectureCampagne[]; depense: number | null };
   alertes: Alerte[];
   releveLe: string | null;
   /** La dépense cumulée par Poste, un point par jour du 1er janvier à la veille. */
@@ -138,12 +166,16 @@ export type LecturePlan = {
 /** Au-delà de ±10 % entre planifié et Allocation, l'écart se signale (carte § La page). */
 export const TOLERANCE = 0.1;
 export const ID_NON_RANGEES = "non-rangees";
+export const ID_DE_COTE = "de-cote";
 
 const NOM_PLATEFORME: Record<Plateforme, "Meta" | "Google"> = { meta: "Meta", google: "Google" };
 // Une Campagne supprimée chez la plateforme reste dans le relevé avec son
 // budget d'origine (même liste que `lib/budgets.ts`) : sans dépense dans
 // l'année, elle n'a rien à faire dans le plan.
 const MORTES = new Set(["REMOVED", "DELETED", "ARCHIVED"]);
+// En diffusion chez Meta (ACTIVE) ou Google (ENABLED) : une telle Campagne
+// n'est jamais une « ancienne », même sans dépense.
+const EN_DIFFUSION = new Set(["ACTIVE", "ENABLED"]);
 const MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const MOIS_LONGS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
@@ -194,6 +226,7 @@ export function fmtEcart(e: number): string {
 
 export function planifie(c: CampagneRelevee | null, annee: number): Planifie {
   if (!c) return { valeur: null, pourquoi: "sans-budget" };
+  if (c.channel === "google" && !(c.total !== null && c.total > 0)) return planifieGoogle(c, annee);
   if (c.debut && c.debut < `${annee}-01-01`) return { valeur: null, pourquoi: "relancee" };
   const total = c.total !== null && c.total > 0 ? c.total : null;
   if (total !== null) {
@@ -209,6 +242,38 @@ export function planifie(c: CampagneRelevee | null, annee: number): Planifie {
   return { valeur: jour * Math.max(0, joursEntre(c.debut, fin)) };
 }
 
+// GOOGLE, BUDGET JOURNALIER : journalier × jours, palier par palier (David,
+// 2026-12-09 : « l'ancien budget jusqu'au changement, puis le nouveau, et on
+// additionne »). Seuls les jours de l'année comptent : un journalier se
+// découpe au jour près, donc une campagne lancée avant l'année a une part
+// exacte — pas de « relancée » ici, contrairement à un budget total.
+function planifieGoogle(c: CampagneRelevee, annee: number): Planifie {
+  const jour = c.journalier !== null && c.journalier > 0 ? c.journalier : null;
+  if (jour === null || !c.debut) return { valeur: null, pourquoi: "sans-budget" };
+  if (c.fin === null) return { valeur: null, pourquoi: "sans-fin" };
+  const du = c.debut < `${annee}-01-01` ? `${annee}-01-01` : c.debut;
+  const au = c.fin > `${annee}-12-31` ? `${annee}-12-31` : c.fin;
+  if (au < du) return { valeur: 0 };
+  const photos = c.paliers?.length ? c.paliers : [{ des: du, journalier: jour }];
+  const paliers: Estimation["paliers"] = [];
+  let valeur = 0;
+  photos.forEach((p, i) => {
+    // Le premier palier part du début : avant la première photo, on ne sait
+    // rien de mieux que la première photo (et la bulle le dit).
+    const d = i === 0 || p.des < du ? du : p.des;
+    const suivante = photos[i + 1];
+    const f0 = suivante ? isoDe(jourUtc(suivante.des) - 1) : au;
+    const f = f0 > au ? au : f0;
+    if (f < d) return;
+    valeur += p.journalier * joursEntre(d, f);
+    paliers.push({ du: d, au: f, journalier: p.journalier });
+  });
+  return {
+    valeur,
+    estime: { du, au, paliers, avantReleve: c.paliers?.length && c.paliers[0].des > du ? c.paliers[0].des : null },
+  };
+}
+
 function plancherDe(campagnes: LectureCampagne[], annee: number) {
   const debuts = campagnes.map((c) => c.debut).filter((d): d is string => !!d && d >= `${annee}-01-01`);
   // Une Campagne qui finit l'année suivante étend le Poste jusqu'au 31
@@ -221,6 +286,15 @@ function plancherDe(campagnes: LectureCampagne[], annee: number) {
     debut: debuts.length ? debuts.sort()[0] : null,
     fin: fins.length ? fins.sort()[fins.length - 1] : null,
   };
+}
+
+// Une ancienne campagne : lancée avant l'année et plus en diffusion. Elle
+// traîne dans le relevé parce qu'elle n'a pas de date de fin ; sans dépense
+// cette année, elle se range d'elle-même de côté (David, 2026-12-09 : « des
+// très vieilles campagnes, on a envie de les cacher »).
+function ancienne(r: CampagneRelevee | null, annee: number): boolean {
+  if (!r?.debut || r.debut >= `${annee}-01-01`) return false;
+  return !(r.statut && EN_DIFFUSION.has(r.statut.toUpperCase()));
 }
 
 const somme = (xs: (number | null)[]): number | null =>
@@ -249,7 +323,7 @@ export function lirePlan(e: EntreePlan): LecturePlan {
   // range aussi ce qui n'a pas encore commencé.
   const releve = new Map<string, CampagneRelevee>();
   for (const c of e.releve?.campagnes ?? []) releve.set(cleCampagne(c.channel, c.campaignId), c);
-  const rangement = new Map<string, string>();
+  const rangement = new Map<string, string | null>();
   for (const r of e.rangements) rangement.set(cleCampagne(r.channel, r.campaignId), r.posteId);
 
   const cles: string[] = [];
@@ -280,6 +354,11 @@ export function lirePlan(e: EntreePlan): LecturePlan {
       planifie: planifie(r, e.annee),
       depense: muets.has(ch) ? null : depParCampagne.get(k) ?? 0,
       posteId: rangement.get(k) ?? null,
+      deCote: rangement.has(k)
+        ? rangement.get(k) === null ? "manuel" : null
+        // « Rien dépensé » se lit sur le montant : la récolte écrit des jours à
+        // 0 CHF pour une campagne en pause (vu en base, BW_…_2025, 2026-12-09).
+        : ancienne(r, e.annee) && !((depParCampagne.get(k) ?? 0) > 0) && !muets.has(ch) ? "auto" : null,
     });
   }
 
@@ -291,9 +370,13 @@ export function lirePlan(e: EntreePlan): LecturePlan {
     const fin = pl.fin !== null && pl.fin > p.fin ? pl.fin : p.fin;
     let connu = 0;
     let inconnues = 0;
+    let estime = false;
     for (const c of siennes) {
       if (c.planifie.valeur === null) inconnues++;
-      else connu += c.planifie.valeur;
+      else {
+        connu += c.planifie.valeur;
+        if (c.planifie.estime) estime = true;
+      }
     }
     // Pas d'écart sans Allocation : diviser par zéro fabriquerait un « +∞ % ».
     const ecart = siennes.length && !inconnues && p.allocation > 0 ? connu / p.allocation - 1 : null;
@@ -309,6 +392,7 @@ export function lirePlan(e: EntreePlan): LecturePlan {
       plancher: pl,
       campagnes: siennes,
       planifie: connu,
+      estime,
       inconnues,
       ecart,
       // Comparé en centimes, pas sur le ratio : 1 100 / 1 000 − 1 vaut
@@ -323,7 +407,8 @@ export function lirePlan(e: EntreePlan): LecturePlan {
   // Une Campagne rangée dans un Poste que la lecture n'a pas (supprimé entre
   // deux requêtes) retombe dans les Non rangées : sa dépense doit compter quelque part.
   const idsPostes = new Set(postes.map((p) => p.id));
-  const nonRangees = [...campagnes.values()].filter((c) => !c.posteId || !idsPostes.has(c.posteId));
+  const nonRangees = [...campagnes.values()].filter((c) => !c.deCote && (!c.posteId || !idsPostes.has(c.posteId)));
+  const deCote = [...campagnes.values()].filter((c) => c.deCote);
 
   const alloue = e.postes.reduce((s, p) => s + p.allocation, 0);
   const enveloppe = e.enveloppe !== null && e.enveloppe > 0 ? e.enveloppe : null;
@@ -338,6 +423,7 @@ export function lirePlan(e: EntreePlan): LecturePlan {
     depense,
     postes,
     nonRangees: { campagnes: nonRangees, depense: depenseNonRangees },
+    deCote: { campagnes: deCote, depense: somme(deCote.map((c) => c.depense)) },
     alertes: alertes(e, enveloppe, alloue, postes, nonRangees),
     releveLe: e.releve?.releveLe ?? null,
     cumul: cumul(e, depenses, finDepense, postes, campagnes, idsPostes),
@@ -471,10 +557,10 @@ function cumul(
   const debutAn = `${e.annee}-01-01`;
   const n = finDepense >= debutAn ? joursEntre(debutAn, finDepense) : 0;
   const jours = Array.from({ length: n }, (_, i) => isoDe(jourUtc(debutAn) + i));
-  const ids = [...postes.map((p) => p.id), ID_NON_RANGEES];
+  const ids = [...postes.map((p) => p.id), ID_NON_RANGEES, ID_DE_COTE];
   const parJour = new Map(ids.map((id) => [id, new Array<number>(n).fill(0)]));
   const ligneDe = (c: LectureCampagne | undefined) =>
-    c?.posteId && idsPostes.has(c.posteId) ? c.posteId : ID_NON_RANGEES;
+    c?.deCote ? ID_DE_COTE : c?.posteId && idsPostes.has(c.posteId) ? c.posteId : ID_NON_RANGEES;
   for (const d of depenses) {
     const i = jourUtc(d.date) - jourUtc(debutAn);
     parJour.get(ligneDe(campagnes.get(cleCampagne(d.channel, d.campaignId))))![i] += d.chf;
@@ -486,6 +572,15 @@ function cumul(
       nom: "Non rangées",
       inconnue: [...campagnes.values()].some((c) => ligneDe(c) === ID_NON_RANGEES && c.depense === null),
     },
+    // Les mises de côté n'ont une courbe que si elles ont dépensé : une ligne
+    // plate à zéro n'apprend rien.
+    ...([...campagnes.values()].some((c) => c.deCote && c.depense !== 0)
+      ? [{
+          id: ID_DE_COTE,
+          nom: "Mises de côté",
+          inconnue: [...campagnes.values()].some((c) => c.deCote && c.depense === null),
+        }]
+      : []),
   ].map(({ id, nom, inconnue }) => {
     // Une ligne dont une plateforme est muette ne se dessine pas : sa pente
     // s'aplatirait sur les jours manquants et se lirait comme un arrêt.

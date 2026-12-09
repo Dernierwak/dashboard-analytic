@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from saas.data.fetch_data.sources.google.client import AccesGoogle
-from saas.data.fetch_data.sources.google.ads.fetchers._query import BASE, entetes, fin_declaree
+from saas.data.fetch_data.sources.google.ads.fetchers._query import BASE, entetes, fin_declaree, jour_declare
 from saas.data.fetch_data.shared import http_client as http
 from saas.data.fetch_data.shared.date_ranges import Fenetre
 
@@ -19,7 +19,7 @@ def fetch_campaign_statuses(
     """
     query = """
         SELECT campaign.id, campaign.name, campaign.status,
-               campaign.start_date, campaign.end_date
+               campaign.start_date_time, campaign.end_date_time
         FROM campaign
     """
     url = f"{BASE}/customers/{customer_id}/googleAds:searchStream"
@@ -36,6 +36,10 @@ def fetch_campaign_statuses(
     out = {}
     batches = data if isinstance(data, list) else [data]
     for batch in batches:
+        # Une erreur arrive DANS le flux : sans ce test, la carte revenait vide
+        # sans erreur, et une requête refusée passait pour un compte sans campagne.
+        if isinstance(batch, dict) and "error" in batch:
+            return {}, batch["error"].get("message", "inconnue")
         for row in batch.get("results", []):
             camp = row.get("campaign", {})
             cid = str(camp.get("id", ""))
@@ -43,8 +47,8 @@ def fetch_campaign_statuses(
                 out[cid] = (
                     camp.get("name", ""),
                     camp.get("status", ""),
-                    camp.get("startDate") or camp.get("start_date") or None,
-                    fin_declaree(camp.get("endDate") or camp.get("end_date")),
+                    jour_declare(camp.get("startDateTime") or camp.get("start_date_time")),
+                    fin_declaree(camp.get("endDateTime") or camp.get("end_date_time")),
                 )
     return out, None
 
