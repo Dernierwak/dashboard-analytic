@@ -41,10 +41,10 @@ d'annonces (bloque la partie images du 08 ; même question que Meta).
 
 | # | Ticket | Bloqué par | Couches | État |
 |---|---|---|---|---|
-| 14 | [Les chiffres du mot-clé (`keyword_view`)](14-les-chiffres-du-mot-cle.md) | — | schéma, récolte | resolved, PR #24 à fusionner |
+| 14 | [Les chiffres du mot-clé (`keyword_view`)](14-les-chiffres-du-mot-cle.md) | — | schéma, récolte | resolved, fusionné (#24) |
 | 17 | [Le module Clusters : tableau, vue d'ensemble, information](17-le-module-clusters-tableau-et-vue-d-ensemble.md) | — | lecture, page | fusionné (#23), rendu à voir |
 | 20 | [Tester l'historique des clusters](20-tester-l-historique-des-clusters.md) | — | recherche | resolved |
-| 19 | [Réparer la récolte des négatifs](19-reparer-la-recolte-des-negatifs.md) | — (part de `main`) | récolte | resolved, PR #25 à fusionner |
+| 19 | [Réparer la récolte des négatifs](19-reparer-la-recolte-des-negatifs.md) | — (part de `main`) | récolte | resolved, fusionné (#25) |
 | 16 | [Les positions de la carte](16-les-positions-de-la-carte.md) | 19 (un ticket de schéma à la fois) | traitement, schéma | PR #26, section 32 à jouer |
 | 15 | [L'objectif de campagne et le rôle du mot-clé](15-objectif-de-campagne-et-role-du-mot-cle.md) | fusion de #23 (l'écran) | schéma, écriture, page | PR #27 (sur main), section 33 à jouer |
 | 21 | [Afficher les chiffres du mot-clé](21-afficher-les-chiffres-du-mot-cle.md) | fusion de #23 et #24 | lecture, page | PR #28 (sur la #27) |
