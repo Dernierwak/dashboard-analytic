@@ -6,7 +6,8 @@ import { dernierJourDeTravail, enFrancais, horodatage } from "@/lib/jour-de-trav
 import { annonceDe, annonceOuverteDe, type AnnonceOuverte, type ContenuAnnonceGoogle, type LigneContenuGoogle } from "@/lib/google/annonce";
 import { changementDe, type ChangementGoogle, type LigneChangementGoogle } from "@/lib/google/changements";
 import { comparaisonDe, type CommandesComparaison, type Comparaison } from "@/lib/google/comparaison";
-import { contenuPage, decaler, lireToutesLesPages, periodeDe, type ContenuPage, type Contexte, type LigneGoogle } from "@/lib/google/lecture";
+import { contenuPage, decaler, lireToutesLesPages, MICROS, nombreOuNull, periodeDe, type ContenuPage, type Contexte, type LigneGoogle } from "@/lib/google/lecture";
+import { lireMotsClesFenetre, type SourceMotsCles } from "@/lib/google/mots-cles";
 import { tableauDe, type LigneAnnonceGoogle, type LigneGroupeElementsGoogle, type Tableau } from "@/lib/google/tableau";
 import { groupesDeTermes, type CommandesGroupes, type GroupesDeTermes, type LigneClusterGoogle, type LigneTermeGoogle } from "@/lib/google/termes";
 import type { Repartition } from "@/lib/google/valeur";
@@ -95,17 +96,6 @@ type LigneBase = {
   conversions: number | string | null;
   conversions_value: number | string | null;
 };
-
-/** Un nombre lu tel quel : NULL reste `null`, jamais 0 (`CLAUDE.md` §7). */
-function nombreOuNull(v: number | string | null | undefined): number | null {
-  if (v === null || v === undefined || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-}
-
-/** Google rend le coût en millionièmes de la devise du compte. Converti ICI,
- *  une seule fois (spec, § « Les vues et leurs métriques »). */
-const MICROS = 1_000_000;
 
 function versLigne(r: LigneBase): LigneGoogle {
   return {
@@ -589,9 +579,16 @@ export async function getDonneesGoogle(
   // ou le Bandeau) et de la fenêtre de ses clusters : sa lecture vient après.
   let moduleDesClusters: ModuleClusters | null = null;
   if (groupes.etat === "lu" && groupes.mode === "clusters" && !groupes.campagneInconnue) {
-    const termesFenetre =
-      groupes.campagne && groupes.fenetre ? await lireTermesFenetre(supabase, uid, groupes.campagne, groupes.fenetre, ctx.aujourdhui) : [];
-    moduleDesClusters = moduleClusters({ clusters, termes: termesFenetre, campagne: groupes.campagne, aujourdhui: ctx.aujourdhui });
+    const [termesFenetre, motsCles] =
+      groupes.campagne && groupes.fenetre
+        ? await Promise.all([
+            lireTermesFenetre(supabase, uid, groupes.campagne, groupes.fenetre, ctx.aujourdhui),
+            // Le client typé de Supabase est trop profond pour que TS le compare
+            // à `SourceMotsCles` (TS2589) ; il en a toutes les méthodes.
+            lireMotsClesFenetre(supabase as unknown as SourceMotsCles, uid, groupes.campagne, groupes.fenetre, ctx.aujourdhui),
+          ])
+        : [[], []];
+    moduleDesClusters = moduleClusters({ clusters, termes: termesFenetre, motsCles, campagne: groupes.campagne, aujourdhui: ctx.aujourdhui });
   }
   return {
     ...contenu,

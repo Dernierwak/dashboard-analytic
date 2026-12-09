@@ -58,6 +58,17 @@ export type LigneGoogle = {
  *  « — » partout sans cause. */
 export const TAILLE_PAGE = 1000;
 
+/** Un nombre lu tel quel : NULL reste `null`, jamais 0 (`CLAUDE.md` §7). */
+export function nombreOuNull(v: number | string | null | undefined): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Google rend le coût en millionièmes de la devise du compte. Converti à la
+ *  lecture, une seule fois (spec, § « Les vues et leurs métriques »). */
+export const MICROS = 1_000_000;
+
 export async function lireToutesLesPages<T>(
   page: (de: number, a: number) => PromiseLike<{ data: T[] | null; error: unknown }>
 ): Promise<T[]> {

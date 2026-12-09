@@ -279,7 +279,7 @@ function TableauCluster({ a, vue, ouvert, r }: { a: AnalyseCluster; vue: Vue; ou
             </th>
             <th colSpan={court.length} className={`${TH} ${SEP} border-b-2 border-b-[#e6e4df] text-center ${G0}`}>
               Mot-clé · rapport Google
-              <div className="text-[10px] font-normal opacity-75">à récolter (ticket 14)</div>
+              <div className="text-[10px] font-normal opacity-75">{SOUS_TITRE_RAPPORT[a.etatRapport]}</div>
             </th>
             <th colSpan={ici.length + 1} className={`${TH} ${SEP} border-b-2 border-b-[#e6e4df] text-center`} style={{ color: fort }}>
               Dans ce cluster
@@ -337,11 +337,13 @@ function TableauCluster({ a, vue, ouvert, r }: { a: AnalyseCluster; vue: Vue; ou
                     </button>
                     <RoleDe r={r} motCle={k.motCle} />
                   </td>
-                  {court.map((col, i) => (
-                    <td key={col.nom} className={`${TD} ${N} ${G0} ${i === 0 ? SEP : ""}`}>
-                      —
-                    </td>
-                  ))}
+                  {k.rapport
+                    ? cellules(court, k.rapport, G0, true)
+                    : court.map((col, i) => (
+                        <td key={col.nom} className={`${TD} ${N} ${G0} ${i === 0 ? SEP : ""}`} title={SANS_RAPPORT[a.etatRapport]}>
+                          —
+                        </td>
+                      ))}
                   <td className={`${TD} ${N} ${SEP}`}>
                     <b className="font-semibold">{k.n}</b> <span className="text-[10px] text-muted">· {pourcentRond(k.part)}</span>
                   </td>
@@ -364,6 +366,15 @@ function TableauCluster({ a, vue, ouvert, r }: { a: AnalyseCluster; vue: Vue; ou
                     <div className="text-[10px] font-normal text-muted">{motCiblage(k.ciblage)}</div>
                   </td>
                 </tr>
+                {estOuvert && k.ecart && (
+                  <tr className="bg-canvas text-[12px]">
+                    <td colSpan={nCol} className={`${TD} pl-7 text-muted`}>
+                      Google compte <b className="font-semibold text-ink">{entier(k.ecart.google)} clics</b> à ce mot-clé ; tous ses termes détaillés en font{" "}
+                      <b className="font-semibold text-ink">{entier(k.ecart.detailles)}</b>. <b className="font-semibold text-ink">{entier(k.ecart.caches)} clics</b> de ce
+                      mot-clé viennent de termes que Google ne détaille pas.
+                    </td>
+                  </tr>
+                )}
                 {estOuvert &&
                   montres.map((t) => (
                     <tr key={t.terme} className="bg-canvas text-[12px]">
@@ -402,7 +413,46 @@ function TableauCluster({ a, vue, ouvert, r }: { a: AnalyseCluster; vue: Vue; ou
           </tr>
         </tfoot>
       </table>
+      <NoteRapport a={a} />
     </div>
+  );
+}
+
+/** Sous le titre du groupe « Mot-clé · rapport Google », selon ce que la
+ *  lecture du rapport de mots-clés a rendu (`etatRapport`). */
+const SOUS_TITRE_RAPPORT: Record<AnalyseCluster["etatRapport"], string> = {
+  lu: "tous ses termes, détaillés ou non",
+  vide: "aucune ligne pour cette campagne",
+  illisible: "pas pu être lu",
+};
+
+const SANS_RAPPORT: Record<AnalyseCluster["etatRapport"], string> = {
+  lu: "Le rapport de mots-clés de Google n'a pas de ligne pour ce mot-clé sur la fenêtre des clusters.",
+  vide: "Le rapport de mots-clés de Google n'a aucune ligne pour cette campagne sur la fenêtre des clusters.",
+  illisible: "Le rapport de mots-clés de Google n'a pas pu être lu.",
+};
+
+/** Ce que le groupe « Mot-clé · rapport Google » ne montre pas d'emblée : la
+ *  fenêtre qu'il couvre, qu'un écart avec les termes détaillés existe, ou
+ *  pourquoi il reste « — ». */
+function NoteRapport({ a }: { a: AnalyseCluster }) {
+  if (a.etatRapport !== "lu")
+    return (
+      <p className="mt-2 text-[12.5px] text-muted">
+        {a.etatRapport === "vide"
+          ? "Le rapport de mots-clés de Google n'a aucune ligne pour cette campagne sur la fenêtre des clusters : il arrive au prochain passage de la récolte. Le groupe « Mot-clé · rapport Google » reste « — »."
+          : "Le rapport de mots-clés de Google n'a pas pu être lu : le groupe « Mot-clé · rapport Google » reste « — ». Les autres chiffres du tableau ne sont pas touchés."}
+      </p>
+    );
+  const avecEcart = a.motsCles.filter((k) => k.ecart).length;
+  return (
+    <p className="mt-2 text-[12.5px] text-muted">
+      « Mot-clé · rapport Google » : le mot-clé tel que Google le compte sur la fenêtre des clusters, tous groupes d&apos;annonces confondus.
+      {avecEcart > 0 &&
+        (avecEcart === 1
+          ? " Un mot-clé compte plus de clics que ses termes détaillés : ouvre-le pour voir l'écart."
+          : ` ${avecEcart} mots-clés comptent plus de clics que leurs termes détaillés : ouvre-en un pour voir l'écart.`)}
+    </p>
   );
 }
 
