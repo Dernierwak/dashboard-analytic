@@ -97,3 +97,12 @@ passage).
 **Décisions prises seul.** « Supprimer » un Poste ajouté (absent du
 prototype, mais l'action existe au ticket 01 et un Poste créé par erreur ne
 pouvait plus partir). Pas de renommage de Poste dans cette version.
+
+**2026-12-09 — migration appliquée en production.** `031_les_postes_du_plan_budget.sql`
+jouée sur le projet lié (`supabase db query --linked -f`), après contrôle :
+tables absentes, `a_acces()` / `peut_editer()` présentes. Relu ensuite en
+base : `budget_postes` et `budget_rangements` existent, RLS active, quatre
+politiques chacune, déclencheurs de garde et contraintes en place ; les
+advisors de sécurité ne signalent rien sur ces tables. Reste le dernier
+critère : sur `/couts` (branche déployée), créer un Poste, y ranger une
+Campagne, étirer une date, et relire les deux tables.
