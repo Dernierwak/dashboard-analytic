@@ -15,6 +15,14 @@
 // liens : un mot-clé mesuré fait 917 impressions en tout, dont 412 seulement
 // dans des clusters (ticket 12, maquette v12).
 //
+// Le mot-clé TEL QUE GOOGLE LE COMPTE (ticket 21) vient d'une autre table,
+// `google_ads_keywords` (ticket 14) : tous ses termes compris, ceux que Google
+// détaille et ceux qu'il ne détaille pas. Il se lit sur la même fenêtre, sans
+// le jour en cours, sommé par texte + type de correspondance — un mot-clé
+// présent dans plusieurs groupes d'annonces est un seul mot-clé, comme dans
+// le lien terme ↔ mot-clé. La différence avec le mot-clé entier se dit : ce
+// sont ses termes que Google ne détaille pas.
+//
 // Sans directive ni import hors des modules purs voisins, comme `termes.ts` :
 // lu par le serveur, par le navigateur (le cluster choisi change sans relire
 // la page) et par le harnais sous Node seul (`CLAUDE.md` §8).
@@ -48,6 +56,15 @@ export type Lien = Somme & { cluster: string; terme: string; motCle: string };
 /** Le mot-clé entier : tous ses termes détaillés de la fenêtre des clusters. */
 export type TotalMotCle = Somme & { motCle: string; termes: number };
 
+/** Une ligne de `google_ads_keywords` (ticket 14) : un mot-clé d'un groupe
+ *  d'annonces, un jour, compté par Google — tous ses termes compris. Coût déjà
+ *  en devise du compte. */
+export type LigneMotCleGoogle = Somme & { date: string; campagneId: string; groupeId: string; motCle: string; motCleType: string };
+
+/** Le mot-clé selon le rapport de mots-clés de Google, sur la fenêtre des
+ *  clusters, tous groupes d'annonces confondus. */
+export type RapportMotCle = Somme & { motCle: string };
+
 export type CouleurCluster = { clair: string; fort: string };
 
 export type ClusterLu = {
@@ -76,6 +93,9 @@ export type ModuleClusters =
       /** La médiane des CTR des clusters ; `null` sans aucun CTR lisible. */
       ctrMedian: number | null;
       fenetre: { debut: string; fin: string } | null;
+      /** Le rapport de mots-clés de Google ; `null` = la table n'a pas pu
+       *  être lue. Vide = aucune ligne pour cette campagne sur la fenêtre. */
+      rapport: RapportMotCle[] | null;
     };
 
 export type LectureClusters = {
@@ -86,6 +106,10 @@ export type LectureClusters = {
   /** L'ID de la campagne Search analysée ; `null` = toutes. */
   campagne: string | null;
   aujourdhui: string;
+  /** Le rapport de mots-clés de la campagne sur la fenêtre ; `null` (ou
+   *  absent) = pas pu être lu. Il ne bloque pas le module : sans lui, le
+   *  groupe « Mot-clé · rapport Google » reste « — » et le dit. */
+  motsCles?: LigneMotCleGoogle[] | null;
 };
 
 // ── Les sommes et les taux ───────────────────────────────────────────────────
@@ -118,7 +142,7 @@ const SANS_MOT_CLE = "Sans mot-clé déclencheur";
 
 /** La clé d'un mot-clé : son texte et son type de correspondance, comme la
  *  requête de référence (`keyword_text || ' [' || keyword_match_type || ']'`). */
-export const cleMotCle = (l: LigneTermeGoogle) => (l.motCle ? `${l.motCle} [${l.motCleType}]` : "");
+export const cleMotCle = (l: { motCle: string; motCleType: string }) => (l.motCle ? `${l.motCle} [${l.motCleType}]` : "");
 
 export function nomMotCle(cle: string): string {
   if (!cle) return SANS_MOT_CLE;
@@ -263,7 +287,33 @@ export function moduleClusters(lu: LectureClusters): ModuleClusters {
     totaux,
     ctrMedian: mediane(clusters.flatMap((c) => (c.ctr === null ? [] : [c.ctr]))),
     fenetre,
+    rapport: rapportDe(lu, fenetre),
   };
+}
+
+/** Le rapport de mots-clés sommé par texte + type de correspondance, sur la
+ *  fenêtre des clusters, sans le jour en cours. Sans fenêtre (aucun cluster
+ *  lu pour la campagne), il n'y a rien à comparer : vide. */
+function rapportDe(lu: LectureClusters, fenetre: { debut: string; fin: string } | null): RapportMotCle[] | null {
+  if (!lu.motsCles) return null;
+  if (!fenetre) return [];
+  const parMot = new Map<string, Somme>();
+  for (const l of lu.motsCles) {
+    if (l.campagneId !== lu.campagne || !l.motCle || !jourCompte(l.date, fenetre, lu.aujourdhui)) continue;
+    const k = cleMotCle(l);
+    parMot.set(k, sommer([parMot.get(k) ?? { clics: 0, impressions: 0, cout: 0 }, l]));
+  }
+  return [...parMot].map(([motCle, s]) => ({ motCle, ...s }));
+}
+
+/** Les clics d'un mot-clé que ses termes détaillés n'expliquent pas : ceux de
+ *  termes que Google ne détaille pas. `null` quand un des deux chiffres manque
+ *  ou qu'il n'y a pas d'écart — rien n'est estimé (`CLAUDE.md` §7). */
+export function ecartMotCle(rapport: Somme | null, detailles: Somme | null): { google: number; detailles: number; caches: number } | null {
+  const g = rapport?.clics ?? null;
+  const d = detailles?.clics ?? null;
+  if (g === null || d === null || g <= d) return null;
+  return { google: g, detailles: d, caches: g - d };
 }
 
 type Lu = Extract<ModuleClusters, { etat: "lu" }>;
@@ -288,6 +338,11 @@ export type MotCleDuCluster = Somme & {
   /** Ses autres termes de la fenêtre, hors ce cluster ; `null` sans le total
    *  du mot-clé entier. */
   autres: (Somme & { termes: number }) | null;
+  /** Le mot-clé selon le rapport de mots-clés de Google ; `null` quand le
+   *  rapport n'a pas de ligne pour lui (ou n'a pas pu être lu). */
+  rapport: Somme | null;
+  /** Ses clics venus de termes que Google ne détaille pas (`ecartMotCle`). */
+  ecart: { google: number; detailles: number; caches: number } | null;
 };
 
 export type AnalyseCluster = Somme & {
@@ -295,6 +350,9 @@ export type AnalyseCluster = Somme & {
   /** Les termes détaillés par Google qu'on retrouve dans les termes de la campagne. */
   nTermes: number;
   motsCles: MotCleDuCluster[];
+  /** « lu » : le rapport de mots-clés a des lignes pour la campagne ;
+   *  « vide » : aucune sur la fenêtre ; « illisible » : pas pu être lu. */
+  etatRapport: "lu" | "vide" | "illisible";
 };
 
 export function analyseCluster(m: Lu, id: string): AnalyseCluster | null {
@@ -303,13 +361,20 @@ export function analyseCluster(m: Lu, id: string): AnalyseCluster | null {
   const ici = m.liens.filter((l) => l.cluster === id);
   const nTermes = new Set(ici.map((l) => l.terme)).size;
   const total = new Map(m.totaux.map((t) => [t.motCle, t]));
+  const rapport = new Map((m.rapport ?? []).map((r) => [r.motCle, r]));
   const parMot = new Map<string, Lien[]>();
   for (const l of ici) parMot.set(l.motCle, [...(parMot.get(l.motCle) ?? []), l]);
   const motsCles = [...parMot].map(([motCle, ls]): MotCleDuCluster => {
     const s = sommer(ls);
     const nRanges = m.liens.filter((l) => l.motCle === motCle).length;
     const t = total.get(motCle);
+    const r = rapport.get(motCle);
+    const duRapport: Somme | null = r ? { clics: r.clics, impressions: r.impressions, cout: r.cout } : null;
     return {
+      rapport: duRapport,
+      // Le mot-clé entier — tous ses termes détaillés de la fenêtre, pas
+      // seulement ceux de ce cluster — face au rapport sur la même fenêtre.
+      ecart: ecartMotCle(duRapport, t ?? null),
       motCle,
       ...s,
       termes: [...ls].sort(parValeur),
@@ -323,7 +388,8 @@ export function analyseCluster(m: Lu, id: string): AnalyseCluster | null {
     };
   });
   motsCles.sort((a, b) => b.n - a.n || parValeur(a, b) || a.motCle.localeCompare(b.motCle, "fr"));
-  return { cluster, nTermes, motsCles, ...sommer(ici) };
+  const etatRapport = m.rapport === null ? "illisible" : m.rapport.length === 0 ? "vide" : "lu";
+  return { cluster, nTermes, motsCles, etatRapport, ...sommer(ici) };
 }
 
 /** Les repères du ciblage (ticket 17) : 70 % « vise ce cluster », 30 % « partagé ». */
