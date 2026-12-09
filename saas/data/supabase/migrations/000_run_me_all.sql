@@ -62,6 +62,9 @@
 --          connected_accounts.premier_passage_instagram_le (instagram-construction, 06)
 --   25)    google_ads_insights — le type de campagne et trois colonnes de
 --          conversion (google-ads, ticket 02)
+--   33)    google_campaign_objectives, google_keyword_roles — l'objectif de
+--          campagne et le rôle du mot-clé, posés par l'utilisateur
+--          (google-ads, ticket 15)
 --   27)    Instagram — instagram_stories, instagram_compte_jours.reach_story /
 --          interactions_story, bucket privé instagram-stories
 --          (instagram-stories, ticket 01)
@@ -1956,6 +1959,137 @@ DROP TABLE IF EXISTS public.reco_news;
 
 
 -- ============================================================================
+-- 33) GOOGLE ADS — l'objectif de campagne et le rôle du mot-clé, posés par
+--       l'utilisateur (ticket 15 de la construction Google Ads ; vocabulaire :
+--       « Objectif de campagne » et « Rôle du mot-clé » dans `CONTEXT.md`).
+--
+--       Google ne donne ni l'un ni l'autre : ces deux tables ne portent QUE ce
+--       que l'utilisateur a déclaré. Aucune ligne = rien de posé (« sans
+--       objectif », « sans rôle ») — Pulse ne devine jamais, donc le worker
+--       n'y écrit rien et aucune valeur par défaut ne remplit une ligne.
+--
+--       `google_campaign_objectives` : un objectif par campagne et par compte.
+--       Les valeurs sont les clés des vues de la page (`Vue` de
+--       `lib/google/lecture.ts`) : l'objectif règle la vue de départ sans
+--       table de correspondance à tenir à jour.
+--
+--       `google_keyword_roles` : un rôle par mot-clé d'une campagne. Le
+--       mot-clé est (texte, type de correspondance), la clé même du module
+--       Clusters (`cleMotCle` de `lib/google/clusters.ts`) : Google rend le
+--       même texte en EXACT, PHRASE et BROAD comme trois mots-clés distincts.
+--
+--       Droits — la règle des deux rôles de membre (`CONTEXT.md`, « Membre » :
+--       il agit selon son rôle, *Peut agir* ou *Lecture seule* ; ADR 0004 : ces
+--       rôles sont appliqués à l'écran ET dans la RLS) : tout membre LIT
+--       (`a_acces`), seuls le propriétaire et un membre « Peut agir » ÉCRIVENT
+--       (`peut_editer`). Posées par la boucle 15.1, comme les vues
+--       enregistrées ; d'où cette section AVANT la 15.
+--
+--       Une politique ne voit que la ligne d'arrivée (`CLAUDE.md` §8) : elle
+--       ne sait pas interdire de déplacer une ligne vers un autre compte que
+--       l'on peut aussi éditer, ni de la repointer vers une autre campagne. Le
+--       déclencheur `google_choix_garde` compare l'AVANT et l'APRÈS : un
+--       `update` ne change que l'objectif ou le rôle, jamais la clé.
+--
+--       Ajout seul, rejouable, aucun DROP de donnée.
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.google_campaign_objectives (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id     uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    campaign_id text NOT NULL,
+    objectif    text NOT NULL,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    updated_at  timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT google_campaign_objectives_objectif_ck
+        CHECK (objectif IN ('notoriete', 'trafic', 'conversion')),
+    CONSTRAINT google_campaign_objectives_uq UNIQUE (user_id, campaign_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.google_keyword_roles (
+    id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id            uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    campaign_id        text NOT NULL,
+    keyword_text       text NOT NULL,
+    keyword_match_type text NOT NULL,
+    role               text NOT NULL,
+    created_at         timestamptz NOT NULL DEFAULT now(),
+    updated_at         timestamptz NOT NULL DEFAULT now(),
+    -- Un mot-clé sans texte est la ligne « Sans mot-clé déclencheur » du
+    -- module Clusters : ce n'est pas un mot-clé, il n'a pas de rôle.
+    CONSTRAINT google_keyword_roles_texte_ck CHECK (keyword_text <> ''),
+    CONSTRAINT google_keyword_roles_role_ck
+        CHECK (role IN ('conversion', 'trafic', 'exploration', 'marque', 'test')),
+    CONSTRAINT google_keyword_roles_uq
+        UNIQUE (user_id, campaign_id, keyword_text, keyword_match_type)
+);
+
+CREATE OR REPLACE FUNCTION public.google_choix_garde()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF (to_jsonb(NEW) - 'objectif' - 'role' - 'updated_at')
+       IS DISTINCT FROM (to_jsonb(OLD) - 'objectif' - 'role' - 'updated_at') THEN
+        RAISE EXCEPTION 'Seul l''objectif ou le rôle change ; le compte, la campagne et le mot-clé restent.'
+            USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_google_campaign_objectives_garde ON public.google_campaign_objectives;
+CREATE TRIGGER trg_google_campaign_objectives_garde
+    BEFORE UPDATE ON public.google_campaign_objectives
+    FOR EACH ROW EXECUTE FUNCTION public.google_choix_garde();
+DROP TRIGGER IF EXISTS trg_google_campaign_objectives_updated_at ON public.google_campaign_objectives;
+CREATE TRIGGER trg_google_campaign_objectives_updated_at
+    BEFORE UPDATE ON public.google_campaign_objectives
+    FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_google_keyword_roles_garde ON public.google_keyword_roles;
+CREATE TRIGGER trg_google_keyword_roles_garde
+    BEFORE UPDATE ON public.google_keyword_roles
+    FOR EACH ROW EXECUTE FUNCTION public.google_choix_garde();
+DROP TRIGGER IF EXISTS trg_google_keyword_roles_updated_at ON public.google_keyword_roles;
+CREATE TRIGGER trg_google_keyword_roles_updated_at
+    BEFORE UPDATE ON public.google_keyword_roles
+    FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- RLS allumée ici aussi : si la section 15 n'était pas jouée, les tables
+-- resteraient fermées à tous sauf au propriétaire (politiques `*_own`), jamais
+-- ouvertes à tous.
+ALTER TABLE public.google_campaign_objectives ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.google_keyword_roles ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "gcobj_select_own" ON public.google_campaign_objectives;
+DROP POLICY IF EXISTS "gcobj_insert_own" ON public.google_campaign_objectives;
+DROP POLICY IF EXISTS "gcobj_update_own" ON public.google_campaign_objectives;
+DROP POLICY IF EXISTS "gcobj_delete_own" ON public.google_campaign_objectives;
+CREATE POLICY "gcobj_select_own" ON public.google_campaign_objectives
+    FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "gcobj_insert_own" ON public.google_campaign_objectives
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gcobj_update_own" ON public.google_campaign_objectives
+    FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gcobj_delete_own" ON public.google_campaign_objectives
+    FOR DELETE USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "gkrole_select_own" ON public.google_keyword_roles;
+DROP POLICY IF EXISTS "gkrole_insert_own" ON public.google_keyword_roles;
+DROP POLICY IF EXISTS "gkrole_update_own" ON public.google_keyword_roles;
+DROP POLICY IF EXISTS "gkrole_delete_own" ON public.google_keyword_roles;
+CREATE POLICY "gkrole_select_own" ON public.google_keyword_roles
+    FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "gkrole_insert_own" ON public.google_keyword_roles
+    FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gkrole_update_own" ON public.google_keyword_roles
+    FOR UPDATE USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "gkrole_delete_own" ON public.google_keyword_roles
+    FOR DELETE USING (auth.uid() = user_id);
+
+
+-- ============================================================================
 -- 15) PARTAGE — toutes les tables au même niveau, et le contrôle des jetons.
 --     Voir partage_tables_manquantes.sql (source de vérité).
 --
@@ -2013,6 +2147,8 @@ DECLARE
         'channel_budgets', 'platform_budgets', 'platform_changes',
         -- l'avancement de la récolte, lu par le panneau de « ↻ Mes données »
         'fetch_progress',
+        -- l'objectif de campagne et le rôle du mot-clé (section 33)
+        'google_campaign_objectives', 'google_keyword_roles',
         -- le profil : objectif, persona IA, site du client
         'profiles'
     ];
@@ -2628,8 +2764,14 @@ WITH attendu(kind, obj, col) AS (VALUES
     ('c', 'instagram_compte_jours',           'reach_story'),            -- §27
     ('c', 'instagram_compte_jours',           'interactions_story'),     -- §27
     ('b', 'instagram-stories',                NULL),                     -- §27, privé
+    ('t', 'google_campaign_objectives',       NULL),                     -- §33
+    ('c', 'google_campaign_objectives',       'objectif'),               -- §33
+    ('t', 'google_keyword_roles',             NULL),                     -- §33
+    ('c', 'google_keyword_roles',             'keyword_match_type'),     -- §33
+    ('c', 'google_keyword_roles',             'role'),                   -- §33
     -- ── Fonctions ──────────────────────────────────────────────────────────
     ('f', 'public.set_updated_at()',       NULL),
+    ('f', 'public.google_choix_garde()',   NULL),   -- §33
     ('f', 'public.a_acces(uuid)',          NULL),   -- §12
     ('f', 'public.peut_editer(uuid)',      NULL)    -- §12
 ),

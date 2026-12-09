@@ -34,6 +34,8 @@ import { aideJournal, jourOuvertDe, joursMarques } from "@/lib/google/changement
 import { getDonneesGoogle } from "@/lib/google/donnees";
 import { lienGoogle, SANS_PANNEAU, sansEtatNavigateur, type Params } from "@/lib/google/liens";
 import { getVuesGoogle } from "@/lib/google/vues-donnees";
+import { getChoixGoogle } from "@/lib/google/choix-donnees";
+import { ObjectifCampagne } from "@/components/google/objectif-campagne";
 import { VuesEnregistrees } from "@/components/google/vues-enregistrees";
 import { redirect } from "next/navigation";
 
@@ -51,6 +53,7 @@ export default async function GooglePage({ searchParams: brutes }: { searchParam
   // `/google` nu, le seul cas où la vue par défaut redirige — inutile de lire
   // des chiffres qu'on ne montrera pas.
   const vuesEnCours = getVuesGoogle(brutes);
+  const choixEnCours = getChoixGoogle();
   if (Object.keys(brutes).length === 0) {
     const { redirection } = await vuesEnCours;
     if (redirection) redirect(redirection);
@@ -81,6 +84,10 @@ export default async function GooglePage({ searchParams: brutes }: { searchParam
   const marques = journal && joursMarques(journal, campagne, google.dates);
   const fermeture = lienGoogle(searchParams, SANS_PANNEAU);
   const vues = await vuesEnCours;
+  const choix = await choixEnCours;
+  // L'objectif se pose sur une campagne lue avec son ID : une campagne sans ID
+  // (lignes d'avant la récolte de l'ID) n'a rien à quoi l'attacher.
+  const campagneAvecId = choisie?.connue && !google.campagnes.find((c) => c.cle === choisie.cle)?.sansId ? choisie.cle : null;
 
   return (
     // Pas de `max-w-*` : même raison que /meta, le conteneur prend toute la
@@ -97,6 +104,7 @@ export default async function GooglePage({ searchParams: brutes }: { searchParam
         periode={google.periode}
         raccourcis={google.raccourcis}
         hier={google.hier}
+        objectifs={choix.objectifs}
       />
       <VuesEnregistrees vues={vues} params={searchParams} />
 
@@ -109,7 +117,19 @@ export default async function GooglePage({ searchParams: brutes }: { searchParam
       )}
 
       <div className="mt-6 space-y-12">
-        <SelecteurVue cartes={google.cartes} vue={google.vue} params={searchParams} />
+        <div className="min-w-0 space-y-3">
+          {campagneAvecId && (
+            <ObjectifCampagne
+              campagne={campagneAvecId}
+              objectif={choix.objectifs[campagneAvecId] ?? null}
+              vue={google.vue}
+              params={searchParams}
+              peutEditer={choix.peutEditer}
+              illisible={choix.illisible}
+            />
+          )}
+          <SelecteurVue cartes={google.cartes} vue={google.vue} params={searchParams} />
+        </div>
         <Tendance
           metriques={google.tendance}
           dates={google.dates}
@@ -124,7 +144,7 @@ export default async function GooglePage({ searchParams: brutes }: { searchParam
             grosses métriques et la tendance, puis quelle campagne marche le
             mieux, puis ce que les gens ont cherché — et le détail campagne par
             campagne, annonce par annonce, tout en bas. */}
-        <GroupesDeTermes groupes={google.groupes} clusters={google.clusters} vue={google.vue} params={searchParams} />
+        <GroupesDeTermes groupes={google.groupes} clusters={google.clusters} vue={google.vue} params={searchParams} choix={choix} />
         <TableauDetaille tableau={google.tableau} />
       </div>
 
